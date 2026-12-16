@@ -8,6 +8,55 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
+    public function register(Request $request)
+    {
+        $data = $request->validate([
+            'nom'       => 'required|string|max:100',
+            'prenom'    => 'required|string|max:100',
+            'email'     => 'required|email|max:255',
+            'telephone' => 'nullable|string|max:20',
+            'password'  => 'required|string|min:8|confirmed',
+        ]);
+
+        $existing = User::where('email', $data['email'])->first();
+
+        // Email déjà pris par un vrai compte → refus
+        if ($existing && $existing->role !== 'visiteur') {
+            return response()->json([
+                'message' => 'Cet email est déjà utilisé',
+                'errors'  => ['email' => ['Cet email est déjà utilisé']],
+            ], 422);
+        }
+
+        $fields = [
+            'nom'           => $data['nom'],
+            'prenom'        => $data['prenom'],
+            'telephone'     => $data['telephone'] ?? null,
+            'mot_de_passe'  => Hash::make($data['password']),
+            'role'          => 'client',   // jamais pris depuis la requête
+            'statut_compte' => 'Actif',
+        ];
+
+        if ($existing) {
+            // ancien visiteur (réservation invité) : on le transforme en client
+            $existing->update($fields);
+            $user = $existing;
+        } else {
+            $user = User::create($fields + ['email' => $data['email']]);
+        }
+
+        $token = $user->createToken('auth_token')->plainTextToken;
+
+        return response()->json([
+            'token' => $token,
+            'user'  => [
+                'id'     => $user->id,
+                'nom'    => $user->nom,
+                'prenom' => $user->prenom,
+                'role'   => $user->role,
+            ],
+        ], 201);
+    }
     public function login(Request $request)
     {
         $data = $request->validate([
@@ -18,8 +67,10 @@ class AuthController extends Controller
         $user = User::where('email', $data['email'])->first();
 
         // Un "visiteur" (réservation invité) n'a pas de mot de passe : il ne peut pas se connecter
-        if (!$user || $user->mot_de_passe === null
-            || !Hash::check($data['password'], $user->mot_de_passe)) {
+        if (
+            !$user || $user->mot_de_passe === null
+            || !Hash::check($data['password'], $user->mot_de_passe)
+        ) {
             return response()->json(['message' => 'Identifiants incorrects'], 401);
         }
 
@@ -54,7 +105,10 @@ class AuthController extends Controller
     {
         $u = $request->user();
         return response()->json([
-            'id' => $u->id, 'nom' => $u->nom, 'prenom' => $u->prenom, 'role' => $u->role,
+            'id' => $u->id,
+            'nom' => $u->nom,
+            'prenom' => $u->prenom,
+            'role' => $u->role,
         ]);
     }
 }

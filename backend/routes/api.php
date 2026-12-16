@@ -7,6 +7,7 @@ use App\Http\Controllers\VoitureController;
 // Rôles du schéma : visiteur (pas de login), client, co_admin, admin, convoyeur
 
 // ---------- Routes publiques ----------
+Route::post('/auth/register', [AuthController::class, 'register']);
 Route::post('/auth/login', [AuthController::class, 'login']);
 Route::get('/voitures', [VoitureController::class, 'index']);
 Route::get('/voitures/{id}', [VoitureController::class, 'show']);
@@ -41,4 +42,6 @@ Route::middleware('auth:sanctum')->group(function () {
         // Route::get('/livraisons', ...);
         // Route::put('/livraisons/{id}', ...);
     });
+
+
 });

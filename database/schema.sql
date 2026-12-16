@@ -187,3 +187,4 @@ CREATE TABLE livraison (
     FOREIGN KEY (id_convoyeur) REFERENCES utilisateur(id),
     FOREIGN KEY (id_lieu_livraison) REFERENCES lieu_livraison(id)
 );
+

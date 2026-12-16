@@ -13,8 +13,14 @@ class User extends Authenticatable
     public $timestamps = false;          // la table n'a pas created_at / updated_at
 
     protected $fillable = [
-        'nom', 'prenom', 'email', 'telephone',
-        'mot_de_passe', 'role', 'statut_compte', 'points_fidelite',
+        'nom',
+        'prenom',
+        'email',
+        'telephone',
+        'mot_de_passe',
+        'role',
+        'statut_compte',
+        'points_fidelite',
     ];
 
     protected $hidden = ['mot_de_passe'];
@@ -23,5 +29,10 @@ class User extends Authenticatable
     public function getAuthPassword()
     {
         return $this->mot_de_passe;
+    }
+
+    public function getAuthPasswordName()
+    {
+        return 'mot_de_passe';
     }
 }
