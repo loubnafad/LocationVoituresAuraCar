@@ -10,7 +10,7 @@ class User extends Authenticatable
     use HasApiTokens;
 
     protected $table = 'utilisateur';
-    public $timestamps = false;          // la table n'a pas created_at / updated_at
+    public $timestamps = false;
 
     protected $fillable = [
         'nom', 'prenom', 'email', 'telephone',
@@ -19,9 +19,13 @@ class User extends Authenticatable
 
     protected $hidden = ['mot_de_passe'];
 
-    // Laravel doit lire "mot_de_passe" au lieu de "password"
     public function getAuthPassword()
     {
         return $this->mot_de_passe;
+    }
+
+    public function reservations()
+    {
+        return $this->hasMany(Reservation::class, 'id_client');
     }
 }
