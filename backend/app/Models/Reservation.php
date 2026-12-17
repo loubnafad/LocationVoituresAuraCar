@@ -24,4 +24,10 @@ class Reservation extends Model
         'montantRestant',
         'codeSerie',
     ];
+
+    // Une réservation possède une seule livraison
+    public function livraison()
+    {
+        return $this->hasOne(Livraison::class, 'id_reservation');
+    }
 }

@@ -15,4 +15,10 @@ class LieuLivraison extends Model
         'ville',
         'adresse',
     ];
+
+    // Un lieu peut être utilisé dans plusieurs livraisons
+    public function livraisons()
+    {
+        return $this->hasMany(Livraison::class, 'id_lieu_livraison');
+    }
 }

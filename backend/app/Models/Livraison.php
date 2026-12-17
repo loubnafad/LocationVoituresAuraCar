@@ -18,4 +18,22 @@ class Livraison extends Model
         'dateLivraison',
         'statutLivraison',
     ];
+
+    // Une livraison appartient à une réservation
+    public function reservation()
+    {
+        return $this->belongsTo(Reservation::class, 'id_reservation');
+    }
+
+    // Une livraison appartient à un lieu
+    public function lieuLivraison()
+    {
+        return $this->belongsTo(LieuLivraison::class, 'id_lieu_livraison');
+    }
+
+    // Une livraison appartient à un convoyeur
+    public function convoyeur()
+    {
+        return $this->belongsTo(User::class, 'id_convoyeur');
+    }
 }
