@@ -25,9 +25,13 @@ class Reservation extends Model
         'codeSerie',
     ];
 
-    // Une réservation possède une seule livraison
     public function livraison()
     {
         return $this->hasOne(Livraison::class, 'id_reservation');
+    }
+
+    public function paiements()
+    {
+        return $this->hasMany(Paiement::class, 'id_reservation');
     }
 }
