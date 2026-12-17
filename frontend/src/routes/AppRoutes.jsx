@@ -10,6 +10,7 @@ import AdminDashboard from "../pages/admin/Dashboard";
 import ClientEspace from "../pages/client/Espace";
 import ConvoyeurEspace from "../pages/convoyeur/Espace";
 import CoAdminEspace from "../pages/co_admin/Espace";
+import VoitureDetail from "../pages/VoitureDetail";
 
 export default function AppRoutes() {
   return (
@@ -20,6 +21,8 @@ export default function AppRoutes() {
         <Route path="/catalogue" element={<Catalogue />} />
         <Route path="/connexion" element={<Connexion />} />
         <Route path="/non-autorise" element={<NonAutorise />} />
+        <Route path="/catalogue" element={<Catalogue />} />
+        <Route path="/voitures/:id" element={<VoitureDetail />} />
 
         {/* Routes protégées par rôle */}
         <Route element={<ProtectedRoute roles={["admin"]} />}>
