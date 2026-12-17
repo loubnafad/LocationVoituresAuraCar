@@ -22,7 +22,10 @@ class Reservation extends Model
         'montantAcompte',
         'montantRestant',
         'codeSerie',
-    ];
+        'villeLivraison',
+        'adresseLivraison',
+        'dateLivraison',
+    ];    
 
     // Une réservation appartient à un client
     public function client()
