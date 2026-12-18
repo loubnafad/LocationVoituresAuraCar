@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Http\Controllers;
+use App\Models\User;
 use App\Models\Notification;
 use App\Models\Candidature;
 use Illuminate\Http\Request;
@@ -49,36 +50,44 @@ class CandidatureController extends Controller
     }
 
     // Accepter ou refuser une candidature (agent)
-    public function updateStatus(Request $request, $id)
-    {
-        
-        $request->validate([
-            'statut_candidature' => 'required|in:Acceptee,Refusee',
-        ]);
+   public function updateStatus(Request $request, $id)
+{
+    $request->validate([
+        'statut_candidature' => 'required|in:Acceptee,Refusee',
+    ]);
 
-        $candidature = Candidature::findOrFail($id);
+    $candidature = Candidature::findOrFail($id);
 
-        if ($candidature->statut_candidature !== 'En_Attente') {
-            return response()->json([
-                'message' => 'Cette candidature a déjà été traitée.'
-            ], 400);
-        }
-
-        $candidature->update([
-            'statut_candidature' => $request->statut_candidature,
-            'id_traiter_par' => Auth::id(),
-        ]);
-Notification::create([
-    'id_destinataire' => $candidature->id_candidat,
-    'id_reservation' => null,
-    'titre' => 'Réponse à votre candidature',
-    'message' => 'Votre candidature a été ' . $request->statut_candidature . '.',
-    'type' => 'Candidature',
-    'statut_notification' => 'Non_lue',
-]);
+    if ($candidature->statut_candidature !== 'En_Attente') {
         return response()->json([
-            'message' => 'Candidature traitée avec succès.',
-            'candidature' => $candidature
-        ]);
+            'message' => 'Cette candidature a déjà été traitée.'
+        ], 400);
     }
+
+    $candidature->update([
+        'statut_candidature' => $request->statut_candidature,
+        'id_traiter_par' => Auth::id(),
+    ]);
+
+    // Si la candidature est acceptée, attribuer le rôle convoyeur
+    if ($request->statut_candidature === 'Acceptee') {
+        User::where('id', $candidature->id_candidat)
+            ->update(['role' => 'convoyeur']);
+    }
+
+    // Envoyer une notification au candidat
+    Notification::create([
+        'id_destinataire' => $candidature->id_candidat,
+        'id_reservation' => null,
+        'titre' => 'Réponse à votre candidature',
+        'message' => 'Votre candidature a été ' . $request->statut_candidature . '.',
+        'type' => 'Candidature',
+        'statut_notification' => 'Non_lue',
+    ]);
+
+    return response()->json([
+        'message' => 'Candidature traitée avec succès.',
+        'candidature' => $candidature
+    ]);
+}
 }
