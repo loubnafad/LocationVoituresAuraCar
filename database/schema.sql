@@ -24,16 +24,11 @@ CREATE TABLE candidature (
     FOREIGN KEY (id_candidat) REFERENCES utilisateur(id),
     FOREIGN KEY (id_traiter_par) REFERENCES utilisateur(id)
 );
-
-
-
-
 CREATE TABLE voiture (
     id INT AUTO_INCREMENT PRIMARY KEY,
     marque VARCHAR(100) NOT NULL,
     modele VARCHAR(100) NOT NULL,
     immatriculation VARCHAR(50) NOT NULL UNIQUE,
-    image VARCHAR(255) NULL,
     nbPlaces INT NULL,
     carburant ENUM('Essence','Diesel','Hybride','Electrique') NULL,
     boiteVitesse ENUM('Manuelle','Automatique') NULL,
@@ -41,6 +36,15 @@ CREATE TABLE voiture (
     prixParJour DECIMAL(10,2) NOT NULL CHECK (prixParJour >= 0),
     CategorieVoiture ENUM('Ville','Mariage','Montagne','VIP') NOT NULL,
     StatutVoiture ENUM('Disponible','Reservee','En_Location','En_Maintenance','Indisponible') NOT NULL DEFAULT 'Disponible'
+);
+
+CREATE TABLE voiture_image (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    id_voiture INT NOT NULL,
+    chemin VARCHAR(255) NOT NULL,
+    ordre INT NOT NULL DEFAULT 0,
+    est_principale BOOLEAN NOT NULL DEFAULT FALSE,
+    FOREIGN KEY (id_voiture) REFERENCES voiture(id) ON DELETE CASCADE NOT NULL DEFAULT 'Disponible'
 );
 
 
@@ -55,11 +59,6 @@ CREATE TABLE code_promo (
     FOREIGN KEY (id_admin) REFERENCES utilisateur(id),
     FOREIGN KEY (id_client) REFERENCES utilisateur(id)
 );
-
-
-
-
-
 CREATE TABLE reservation (
     id INT AUTO_INCREMENT PRIMARY KEY,
     id_client INT NOT NULL,               
