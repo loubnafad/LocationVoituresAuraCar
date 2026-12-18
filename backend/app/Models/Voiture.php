@@ -13,4 +13,3 @@ class Voiture extends Model
     return $this->hasMany(VoitureImage::class, 'id_voiture')->orderBy('ordre');
 }
 }
-
