@@ -12,7 +12,6 @@ import AdminDashboard from "../pages/admin/Dashboard";
 import ClientEspace from "../pages/client/Espace";
 import ConvoyeurEspace from "../pages/convoyeur/Espace";
 import CoAdminEspace from "../pages/co_admin/Espace";
-import TestLogin from "../pages/TestLogin";
 
 // Importer Register seulement après avoir créé ce fichier
 // import Register from "../pages/Register";
@@ -52,9 +51,6 @@ export default function AppRoutes() {
         </Route>
 
       </Route>
-
-      {/* Page de test */}
-      <Route path="/test-login" element={<TestLogin />} />
 
     </Routes>
   );
