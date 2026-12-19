@@ -14,7 +14,7 @@ Route::post('/auth/login', [AuthController::class, 'login']);
 Route::get('/voitures', [VoitureController::class, 'index']);
 Route::get('/voitures/{id}', [VoitureController::class, 'show']);
 
-// Réservation publique (avec ou sans compte)
+// Réservations publiques (avec ou sans compte)
 Route::post('/reservations', [ReservationController::class, 'store']);
 
 Route::middleware('auth:sanctum')->group(function () {
@@ -28,6 +28,19 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Administration
     Route::middleware('role:admin')->prefix('admin')->group(function () {
+
+        // Confirmer un paiement
+        Route::patch('/paiements/{id}/confirmer', [
+            PaiementController::class,
+            'confirmer'
+        ]);
+
+        // Refuser un paiement
+        Route::patch('/paiements/{id}/refuser', [
+            PaiementController::class,
+            'refuser'
+        ]);
+
     });
 
     // Gestion
