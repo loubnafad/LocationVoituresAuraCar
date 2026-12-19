@@ -48,7 +48,11 @@ Route::get('/mes-candidatures', [CandidatureController::class, 'mesCandidatures'
 
     // Accepter ou refuser une candidature
     Route::put('/candidatures/{id}/statut', [CandidatureController::class, 'updateStatus']);
+    // Gestion des livraisons (agent et admin)
+    Route::get('/livraisons', [LivraisonController::class, 'indexAgent']);
 
+    // Affecter un convoyeur à une livraison
+    Route::put('/livraisons/{id}/affecter', [LivraisonController::class, 'affecterConvoyeur']);
 });
 
    // ---------- Client (fidélité) ----------

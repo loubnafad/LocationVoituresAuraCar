@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Http\Controllers;
+use App\Models\User;
 use App\Models\Notification;
 use App\Models\Livraison;
 use Illuminate\Http\Request;
@@ -8,6 +9,38 @@ use Illuminate\Support\Facades\Auth;
 
 class LivraisonController extends Controller
 {
+    // L'agent consulte toutes les livraisons
+public function indexAgent()
+{
+    return response()->json(Livraison::all());
+}
+
+// L'agent affecte un convoyeur à une livraison
+public function affecterConvoyeur(Request $request, $id)
+{
+    $request->validate([
+        'id_convoyeur' => 'required|integer|exists:utilisateur,id',
+    ]);
+
+    $convoyeur = User::findOrFail($request->id_convoyeur);
+
+    if ($convoyeur->role !== 'convoyeur') {
+        return response()->json([
+            'message' => 'Cet utilisateur n’est pas un convoyeur.'
+        ], 422);
+    }
+
+    $livraison = Livraison::findOrFail($id);
+
+    $livraison->update([
+        'id_convoyeur' => $convoyeur->id,
+    ]);
+
+    return response()->json([
+        'message' => 'Convoyeur affecté avec succès.',
+        'livraison' => $livraison
+    ]);
+}
     // Le convoyeur consulte ses livraisons
     public function index()
     {
