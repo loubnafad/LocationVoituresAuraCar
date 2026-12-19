@@ -32,7 +32,6 @@ CREATE TABLE voiture (
     marque VARCHAR(100) NOT NULL,
     modele VARCHAR(100) NOT NULL,
     immatriculation VARCHAR(50) NOT NULL UNIQUE,
-    image VARCHAR(255) NULL,
     nbPlaces INT NULL,
     carburant ENUM('Essence','Diesel','Hybride','Electrique') NULL,
     boiteVitesse ENUM('Manuelle','Automatique') NULL,
@@ -42,6 +41,16 @@ CREATE TABLE voiture (
     StatutVoiture ENUM('Disponible','Reservee','En_Location','En_Maintenance','Indisponible')
         NOT NULL DEFAULT 'Disponible'
 );
+
+CREATE TABLE voiture_image (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    id_voiture INT NOT NULL,
+    chemin VARCHAR(255) NOT NULL,
+    ordre INT NOT NULL DEFAULT 0,
+    est_principale BOOLEAN NOT NULL DEFAULT FALSE,
+    FOREIGN KEY (id_voiture) REFERENCES voiture(id) ON DELETE CASCADE NOT NULL DEFAULT 'Disponible'
+);
+
 
 CREATE TABLE code_promo (
     codePromo VARCHAR(50) PRIMARY KEY,

@@ -1,1 +1,19 @@
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Cairo:wght@400;500;600;700;800&display=swap");
 @import "tailwindcss";
+
+/* Couleurs du site : à utiliser partout (bg-ink, bg-panel, text-neon...) */
+@theme {
+  --font-sans: "Outfit", "Cairo", ui-sans-serif, system-ui, sans-serif;
+  --color-ink: #121316;     /* fond des pages */
+  --color-panel: #1c1e23;   /* cartes, blocs */
+  --color-edge: #2c2f36;    /* bordures */
+  --color-silver: #e7e9ee;  /* texte principal */
+  --color-mute: #9aa1ad;    /* texte secondaire */
+  --color-neon: #22d3ee;    /* accent turquoise */
+}
+
+body {
+  background: var(--color-ink);
+  color: var(--color-silver);
+  font-family: var(--font-sans);
+}
