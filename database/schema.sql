@@ -1,4 +1,7 @@
 
+CREATE DATABASE IF NOT EXISTS location_voitures;
+USE location_voitures;
+
 CREATE TABLE utilisateur (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nom VARCHAR(50) NOT NULL,
@@ -38,8 +41,10 @@ CREATE TABLE voiture (
     description TEXT NULL,
     prixParJour DECIMAL(10,2) NOT NULL CHECK (prixParJour >= 0),
     CategorieVoiture ENUM('Ville','Mariage','Montagne','VIP') NOT NULL,
-    StatutVoiture ENUM('Disponible','Reservee','En_Location','En_Maintenance','Indisponible')
-        NOT NULL DEFAULT 'Disponible'
+    StatutVoiture ENUM(
+        'Disponible','Reservee','En_Location',
+        'En_Maintenance','Indisponible'
+    ) NOT NULL DEFAULT 'Disponible'
 );
 
 CREATE TABLE voiture_image (
@@ -48,9 +53,8 @@ CREATE TABLE voiture_image (
     chemin VARCHAR(255) NOT NULL,
     ordre INT NOT NULL DEFAULT 0,
     est_principale BOOLEAN NOT NULL DEFAULT FALSE,
-    FOREIGN KEY (id_voiture) REFERENCES voiture(id) ON DELETE CASCADE NOT NULL DEFAULT 'Disponible'
+    FOREIGN KEY (id_voiture) REFERENCES voiture(id) ON DELETE CASCADE
 );
-
 
 CREATE TABLE code_promo (
     codePromo VARCHAR(50) PRIMARY KEY,
@@ -69,27 +73,20 @@ CREATE TABLE reservation (
     id_traite_par INT NULL,
     id_voiture INT NOT NULL,
     codePromo VARCHAR(50) NULL,
-
     dateDebut DATE NOT NULL,
     dateFin DATE NOT NULL,
-
     montantTotal DECIMAL(10,2) NOT NULL CHECK (montantTotal >= 0),
-
     statutReservation ENUM('En_Attente','Confirmee','Refusee','Annulee')
         NOT NULL DEFAULT 'En_Attente',
-
-    montantAcompte DECIMAL(10,2) NOT NULL DEFAULT 0 CHECK (montantAcompte >= 0),
-    montantRestant DECIMAL(10,2) NOT NULL DEFAULT 0 CHECK (montantRestant >= 0),
-
+    montantAcompte DECIMAL(10,2) NOT NULL DEFAULT 0
+        CHECK (montantAcompte >= 0),
+    montantRestant DECIMAL(10,2) NOT NULL DEFAULT 0
+        CHECK (montantRestant >= 0),
     codeSerie VARCHAR(100) UNIQUE,
-
-    -- Nouvelles informations de livraison
     villeLivraison VARCHAR(100) NOT NULL,
     adresseLivraison VARCHAR(255) NOT NULL,
     dateLivraison DATETIME NOT NULL,
-
     CHECK (dateFin > dateDebut),
-
     FOREIGN KEY (id_client) REFERENCES utilisateur(id),
     FOREIGN KEY (id_traite_par) REFERENCES utilisateur(id),
     FOREIGN KEY (id_voiture) REFERENCES voiture(id),
@@ -104,7 +101,8 @@ CREATE TABLE notification (
     message TEXT NOT NULL,
     type VARCHAR(30) NOT NULL,
     date_envoi DATETIME DEFAULT CURRENT_TIMESTAMP,
-    statut_notification ENUM('Non_lue','Lue') NOT NULL DEFAULT 'Non_lue',
+    statut_notification ENUM('Non_lue','Lue')
+        NOT NULL DEFAULT 'Non_lue',
     FOREIGN KEY (id_destinataire) REFERENCES utilisateur(id),
     FOREIGN KEY (id_reservation) REFERENCES reservation(id)
 );
@@ -125,7 +123,8 @@ CREATE TABLE annulation (
     id INT AUTO_INCREMENT PRIMARY KEY,
     id_reservation INT NOT NULL UNIQUE,
     dateAnnulation DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    montantRembourse DECIMAL(10,2) NOT NULL DEFAULT 0 CHECK (montantRembourse >= 0),
+    montantRembourse DECIMAL(10,2) NOT NULL DEFAULT 0
+        CHECK (montantRembourse >= 0),
     FOREIGN KEY (id_reservation) REFERENCES reservation(id)
 );
 
