@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -6,52 +5,61 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\VoitureController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\PaiementController;
+use App\Http\Controllers\AnnulationController;
 
-// Authentification
+Route::post('/auth/register', [AuthController::class, 'register']);
 Route::post('/auth/login', [AuthController::class, 'login']);
 
-// Voitures
 Route::get('/voitures', [VoitureController::class, 'index']);
 Route::get('/voitures/{id}', [VoitureController::class, 'show']);
 
-// Réservations publiques (avec ou sans compte)
 Route::post('/reservations', [ReservationController::class, 'store']);
+Route::post('/annulations', [AnnulationController::class, 'store']);
+
+Route::post('/paiements', [PaiementController::class, 'store']);
 
 Route::middleware('auth:sanctum')->group(function () {
 
-    // Authentification
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/auth/me', [AuthController::class, 'me']);
 
-    // Paiement
-    Route::post('/paiements', [PaiementController::class, 'store']);
-
-    // Administration
     Route::middleware('role:admin')->prefix('admin')->group(function () {
 
-        // Confirmer un paiement
         Route::patch('/paiements/{id}/confirmer', [
             PaiementController::class,
             'confirmer'
         ]);
 
-        // Refuser un paiement
         Route::patch('/paiements/{id}/refuser', [
             PaiementController::class,
             'refuser'
         ]);
 
+        Route::get('/annulations', [AnnulationController::class, 'index']);
+
+        Route::patch('/annulations/{id}/accepter', [
+            AnnulationController::class,
+            'accepter'
+        ]);
+
+        Route::patch('/annulations/{id}/refuser', [
+            AnnulationController::class,
+            'refuser'
+        ]);
     });
 
-    // Gestion
-    Route::middleware('role:admin,co_admin')->prefix('gestion')->group(function () {
-    });
+    Route::middleware('role:admin,co_admin')
+        ->prefix('gestion')
+        ->group(function () {
+        });
 
-    // Client
-    Route::middleware('role:client')->prefix('client')->group(function () {
-    });
+    Route::middleware('role:client')
+        ->prefix('client')
+        ->group(function () {
+        });
 
-    // Convoyeur
-    Route::middleware('role:convoyeur')->prefix('convoyeur')->group(function () {
-    });
+    Route::middleware('role:convoyeur')
+        ->prefix('convoyeur')
+        ->group(function () {
+        });
 });

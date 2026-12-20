@@ -8,6 +8,59 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
+    public function register(Request $request)
+    {
+        $data = $request->validate([
+            'nom'       => 'required|string|max:50',
+            'prenom'    => 'required|string|max:50',
+            'email'     => 'required|email|max:100',
+            'telephone' => 'required|string|max:20',
+            'password'  => 'required|string|min:8|confirmed',
+        ]);
+
+        $existing = User::where('email', $data['email'])->first();
+
+        if ($existing && $existing->role !== 'visiteur') {
+            return response()->json([
+                'message' => 'Cet email est déjà utilisé.',
+                'errors' => [
+                    'email' => ['Cet email est déjà utilisé.']
+                ],
+            ], 422);
+        }
+
+        $fields = [
+            'nom'           => $data['nom'],
+            'prenom'        => $data['prenom'],
+            'telephone'     => $data['telephone'],
+            'mot_de_passe'  => Hash::make($data['password']),
+            'role'          => 'client',
+            'statut_compte' => 'Actif',
+        ];
+
+        if ($existing) {
+            $existing->update($fields);
+            $user = $existing;
+        } else {
+            $user = User::create($fields + [
+                'email' => $data['email']
+            ]);
+        }
+
+        $token = $user->createToken('auth_token')->plainTextToken;
+
+        return response()->json([
+            'message' => 'Inscription réussie.',
+            'token' => $token,
+            'user' => [
+                'id'     => $user->id,
+                'nom'    => $user->nom,
+                'prenom' => $user->prenom,
+                'role'   => $user->role,
+            ],
+        ], 201);
+    }
+
     public function login(Request $request)
     {
         $data = $request->validate([
@@ -17,44 +70,60 @@ class AuthController extends Controller
 
         $user = User::where('email', $data['email'])->first();
 
-        // Un "visiteur" (réservation invité) n'a pas de mot de passe : il ne peut pas se connecter
-        if (!$user || $user->mot_de_passe === null
-            || !Hash::check($data['password'], $user->mot_de_passe)) {
-            return response()->json(['message' => 'Identifiants incorrects'], 401);
+        if (
+            !$user ||
+            $user->mot_de_passe === null ||
+            !Hash::check($data['password'], $user->mot_de_passe)
+        ) {
+            return response()->json([
+                'message' => 'Identifiants incorrects.'
+            ], 401);
         }
 
         if ($user->role === 'visiteur') {
-            return response()->json(['message' => 'Ce compte ne peut pas se connecter'], 403);
+            return response()->json([
+                'message' => 'Ce compte ne peut pas se connecter.'
+            ], 403);
         }
 
         if ($user->statut_compte !== 'Actif') {
-            return response()->json(['message' => 'Compte non actif : ' . $user->statut_compte], 403);
+            return response()->json([
+                'message' => 'Compte non actif : ' . $user->statut_compte
+            ], 403);
         }
 
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return response()->json([
+            'message' => 'Connexion réussie.',
             'token' => $token,
-            'user'  => [
+            'user' => [
                 'id'     => $user->id,
                 'nom'    => $user->nom,
                 'prenom' => $user->prenom,
                 'role'   => $user->role,
             ],
-        ]);
+        ], 200);
     }
 
     public function logout(Request $request)
     {
         $request->user()->currentAccessToken()->delete();
-        return response()->json(['message' => 'Déconnecté']);
+
+        return response()->json([
+            'message' => 'Déconnexion réussie.'
+        ]);
     }
 
     public function me(Request $request)
     {
-        $u = $request->user();
+        $user = $request->user();
+
         return response()->json([
-            'id' => $u->id, 'nom' => $u->nom, 'prenom' => $u->prenom, 'role' => $u->role,
+            'id'     => $user->id,
+            'nom'    => $user->nom,
+            'prenom' => $user->prenom,
+            'role'   => $user->role,
         ]);
     }
 }

@@ -15,10 +15,8 @@ class ReservationController extends Controller
 {
     public function store(Request $request)
     {
-        // Vérifier si un client est connecté
         $clientConnecte = Auth::guard('sanctum')->user();
 
-        // Validation selon le type de client
         $rules = [
             'id_voiture' => 'required|integer',
             'dateDebut' => 'required|date|after_or_equal:today',
@@ -26,10 +24,8 @@ class ReservationController extends Controller
             'villeLivraison' => 'required|string|max:100',
             'adresseLivraison' => 'required|string|max:255',
             'dateLivraison' => 'required|date',
-            'payerAcompte' => 'required|boolean',
         ];
 
-        // Les informations personnelles sont obligatoires pour un visiteur
         if (!$clientConnecte) {
             $rules['nom'] = 'required|string|max:50';
             $rules['prenom'] = 'required|string|max:50';
@@ -39,14 +35,12 @@ class ReservationController extends Controller
 
         $validated = $request->validate($rules);
 
-        // Seuls les clients ayant un compte client peuvent profiter de la réduction
         if ($clientConnecte && $clientConnecte->role !== 'client') {
             return response()->json([
                 'message' => 'Seuls les clients peuvent effectuer une réservation avec leur compte.'
             ], 403);
         }
 
-        // Vérifier l'existence de la voiture
         $voiture = Voiture::find($validated['id_voiture']);
 
         if (!$voiture) {
@@ -55,7 +49,6 @@ class ReservationController extends Controller
             ], 404);
         }
 
-        // Vérifier la disponibilité de la voiture
         $indisponible = Reservation::where('id_voiture', $voiture->id)
             ->whereIn('statutReservation', ['En_Attente', 'Confirmee'])
             ->where('dateDebut', '<', $validated['dateFin'])
@@ -68,17 +61,14 @@ class ReservationController extends Controller
             ], 409);
         }
 
-        // Calculer le nombre de jours
         $nombreJours = Carbon::parse($validated['dateDebut'])
             ->diffInDays(Carbon::parse($validated['dateFin']));
 
-        // Calculer le prix initial
         $montantInitial = round(
             $nombreJours * (float) $voiture->prixParJour,
             2
         );
 
-        // Appliquer une réduction de 5 % aux clients connectés
         $tauxReduction = $clientConnecte ? 0.05 : 0;
 
         $montantReduction = round(
@@ -91,28 +81,33 @@ class ReservationController extends Controller
             2
         );
 
-        // Créer la réservation dans une transaction
+        $acompteAPayer = round($montantTotal * 0.50, 2);
+
+        if (!$clientConnecte) {
+            $clientExistant = User::where(
+                'email',
+                $validated['email']
+            )->first();
+
+            if ($clientExistant && $clientExistant->role !== 'visiteur') {
+                return response()->json([
+                    'message' => 'Cette adresse email possède déjà un compte. Veuillez vous connecter.'
+                ], 409);
+            }
+        }
+
         $reservation = DB::transaction(function () use (
             $validated,
             $clientConnecte,
             $montantTotal
         ) {
-
-            // Cas 1 : client connecté
             if ($clientConnecte) {
                 $client = $clientConnecte;
-            }
-
-            // Cas 2 : visiteur sans compte
-            else {
-                $client = User::where('email', $validated['email'])->first();
-
-                // Ne pas rattacher une réservation anonyme à un compte existant
-                if ($client && $client->role !== 'visiteur') {
-                    throw new \RuntimeException(
-                        'Cette adresse email possède déjà un compte. Veuillez vous connecter.'
-                    );
-                }
+            } else {
+                $client = User::where(
+                    'email',
+                    $validated['email']
+                )->first();
 
                 if (!$client) {
                     $client = User::create([
@@ -132,7 +127,6 @@ class ReservationController extends Controller
                 }
             }
 
-            // Enregistrer la réservation
             return Reservation::create([
                 'id_client' => $client->id,
                 'id_voiture' => $validated['id_voiture'],
@@ -149,14 +143,14 @@ class ReservationController extends Controller
             ]);
         });
 
-        // Réponse JSON
         return response()->json([
-            'message' => 'Réservation enregistrée avec succès.',
+            'message' => 'Demande de réservation enregistrée. Veuillez payer votre acompte de 50 %.',
             'reservation' => $reservation,
             'montantInitial' => $montantInitial,
             'tauxReduction' => $tauxReduction * 100,
             'montantReduction' => $montantReduction,
             'montantFinal' => $montantTotal,
+            'acompteAPayer' => $acompteAPayer,
         ], 201);
     }
 }

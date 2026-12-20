@@ -10,18 +10,32 @@ class User extends Authenticatable
     use HasApiTokens;
 
     protected $table = 'utilisateur';
+
     public $timestamps = false;
 
     protected $fillable = [
-        'nom', 'prenom', 'email', 'telephone',
-        'mot_de_passe', 'role', 'statut_compte', 'points_fidelite',
+        'nom',
+        'prenom',
+        'email',
+        'telephone',
+        'mot_de_passe',
+        'role',
+        'statut_compte',
+        'points_fidelite',
     ];
 
-    protected $hidden = ['mot_de_passe'];
+    protected $hidden = [
+        'mot_de_passe',
+    ];
 
     public function getAuthPassword()
     {
         return $this->mot_de_passe;
+    }
+
+    public function getAuthPasswordName()
+    {
+        return 'mot_de_passe';
     }
 
     public function reservations()
