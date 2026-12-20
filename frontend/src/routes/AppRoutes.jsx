@@ -14,9 +14,9 @@ import ConvoyeurEspace from "../pages/convoyeur/Espace";
 import CoAdminEspace from "../pages/co_admin/Espace";
 import VoitureDetail from "../pages/VoitureDetail";
 import GestionVoitures from "../pages/admin/GestionVoitures";
+import Inscription from "../pages/Inscription";
 
 // Importer Register seulement après avoir créé ce fichier
-// import Register from "../pages/Register";
 
 export default function AppRoutes() {
 
@@ -29,7 +29,7 @@ export default function AppRoutes() {
         <Route path="/" element={<Accueil />} />
         <Route path="/catalogue" element={<Catalogue />} />
         <Route path="/connexion" element={<Connexion />} />
-        {/* <Route path="/register" element={<Register />} /> */}
+        <Route path="/inscription" element={<Inscription />} />
         <Route path="/non-autorise" element={<NonAutorise />} />
         <Route path="/catalogue" element={<Catalogue />} />
         <Route path="/voitures/:id" element={<VoitureDetail />} />
