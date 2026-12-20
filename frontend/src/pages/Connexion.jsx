@@ -70,114 +70,110 @@ export default function Connexion() {
   };
 
   return (
+  <div className="relative min-h-screen flex items-center justify-center bg-[#0B1017] p-4 overflow-hidden">
 
-    <div className="min-h-screen flex items-center justify-center bg-[#F5EFE6] p-4">
+    {/* Lueurs d'ambiance en arrière-plan */}
+    <div className="pointer-events-none absolute -top-32 -left-32 h-96 w-96 rounded-full bg-cyan-400/10 blur-3xl" />
+    <div className="pointer-events-none absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-cyan-500/10 blur-3xl" />
 
-      <div className="w-full max-w-md bg-[#FFF9F2] rounded-2xl shadow-xl overflow-hidden">
+    <div className="relative w-full max-w-md bg-[#101823]/90 backdrop-blur border border-white/10 rounded-3xl shadow-2xl shadow-cyan-500/5 overflow-hidden">
 
-        {/* Header AuraCar */}
-        <div className="bg-[#171717] text-center py-8 px-6">
+      {/* Header AuraCar */}
+      <div className="text-center py-8 px-6 border-b border-white/10">
 
-          <h1 className="text-3xl font-bold text-[#F5EFE6] tracking-wider">
-            AURA<span className="text-[#E87532]">CAR</span>
-          </h1>
+        <h1 className="text-3xl font-bold text-white tracking-wider">
+          Aura<span className="text-cyan-400">Car</span>
+        </h1>
 
-          <p className="text-gray-400 text-sm mt-2">
-            Votre voyage commence ici
-          </p>
-
-        </div>
-
-        {/* Formulaire de connexion */}
-        <div className="p-8">
-
-          <h2 className="text-2xl font-bold text-[#171717] mb-2">
-            Bienvenue !
-          </h2>
-
-          <p className="text-gray-500 text-sm mb-6">
-            Connectez-vous à votre compte
-          </p>
-
-          <form onSubmit={handleSubmit} className="space-y-5">
-
-            {/* Champ Email */}
-            <div>
-
-              <label className="block text-sm font-semibold text-[#171717] mb-2">
-                Adresse email
-              </label>
-
-              <input
-                type="email"
-                placeholder="exemple@email.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-white border border-[#DED3C5] rounded-xl px-4 py-3 text-[#171717] outline-none transition focus:border-[#E87532] focus:ring-2 focus:ring-[#E87532]/20"
-                required
-              />
-
-            </div>
-
-            {/* Champ Mot de passe */}
-            <div>
-
-              <label className="block text-sm font-semibold text-[#171717] mb-2">
-                Mot de passe
-              </label>
-
-              <input
-                type="password"
-                placeholder="Votre mot de passe"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-white border border-[#DED3C5] rounded-xl px-4 py-3 text-[#171717] outline-none transition focus:border-[#E87532] focus:ring-2 focus:ring-[#E87532]/20"
-                required
-              />
-
-            </div>
-
-            {/* Message d'erreur */}
-            {erreur && (
-
-              <p className="text-red-600 text-sm bg-red-50 p-3 rounded-lg">
-                {erreur}
-              </p>
-
-            )}
-
-            {/* Bouton de connexion */}
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-[#E87532] hover:bg-[#D45F20] text-white font-bold rounded-xl py-3 transition duration-300 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {loading ? "Connexion..." : "Se connecter"}
-            </button>
-
-          </form>
-
-          {/* Lien vers inscription */}
-          <p className="text-center text-sm text-gray-500 mt-6">
-            Vous n'avez pas de compte ?
-
-            <Link
-              to="/register"
-              className="ml-1 font-semibold text-[#E87532] hover:text-[#D45F20] transition"
-            >
-              Créer un compte
-            </Link>
-          </p>
-
-          {/* Footer */}
-          <p className="text-center text-xs text-gray-400 mt-8">
-            © 2026 AuraCar - Tous droits réservés
-          </p>
-
-        </div>
+        <p className="text-[10px] uppercase tracking-[0.3em] text-gray-400 mt-1">
+          Location de voitures
+        </p>
 
       </div>
 
+      {/* Formulaire de connexion */}
+      <div className="p-8">
+
+        <span className="inline-block text-xs font-semibold text-cyan-400 border border-cyan-400/60 rounded-full px-4 py-1.5 mb-4">
+          Votre voyage commence ici
+        </span>
+
+        <h2 className="text-3xl font-bold text-white leading-tight mb-1">
+          Bienvenue <span className="text-cyan-400">!</span>
+        </h2>
+
+        <p className="text-gray-400 text-sm mb-6">
+          Connectez-vous à votre compte
+        </p>
+
+        <form onSubmit={handleSubmit} className="space-y-5">
+
+          {/* Champ Email */}
+          <div>
+            <label className="block text-sm font-semibold text-gray-200 mb-2">
+              Adresse email
+            </label>
+            <input
+              type="email"
+              placeholder="exemple@email.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full bg-[#0B1017] border border-white/15 rounded-full px-5 py-3 text-white placeholder-gray-500 outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20"
+              required
+            />
+          </div>
+
+          {/* Champ Mot de passe */}
+          <div>
+            <label className="block text-sm font-semibold text-gray-200 mb-2">
+              Mot de passe
+            </label>
+            <input
+              type="password"
+              placeholder="Votre mot de passe"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full bg-[#0B1017] border border-white/15 rounded-full px-5 py-3 text-white placeholder-gray-500 outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20"
+              required
+            />
+          </div>
+
+          {/* Message d'erreur */}
+          {erreur && (
+            <p className="text-red-400 text-sm bg-red-500/10 border border-red-500/30 p-3 rounded-xl">
+              {erreur}
+            </p>
+          )}
+
+          {/* Bouton de connexion */}
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-cyan-400 hover:bg-cyan-300 text-[#0B1017] font-bold rounded-full py-3 transition duration-300 shadow-lg shadow-cyan-500/30 hover:shadow-cyan-400/50 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {loading ? "Connexion..." : "Se connecter →"}
+          </button>
+
+        </form>
+
+        {/* Lien vers inscription */}
+        <p className="text-center text-sm text-gray-400 mt-6">
+          Vous n'avez pas de compte ?
+          <Link
+            to="/register"
+            className="ml-1 font-semibold text-cyan-400 hover:text-cyan-300 transition"
+          >
+            Créer un compte
+          </Link>
+        </p>
+
+        {/* Footer */}
+        <p className="text-center text-xs text-gray-500 mt-8">
+          © 2026 AuraCar - Tous droits réservés
+        </p>
+
+      </div>
     </div>
-  );
+  </div>
+);
 }

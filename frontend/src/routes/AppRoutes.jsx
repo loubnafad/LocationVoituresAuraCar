@@ -13,6 +13,7 @@ import ClientEspace from "../pages/client/Espace";
 import ConvoyeurEspace from "../pages/convoyeur/Espace";
 import CoAdminEspace from "../pages/co_admin/Espace";
 import VoitureDetail from "../pages/VoitureDetail";
+import GestionVoitures from "../pages/admin/GestionVoitures";
 
 // Importer Register seulement après avoir créé ce fichier
 // import Register from "../pages/Register";
@@ -36,6 +37,7 @@ export default function AppRoutes() {
         {/* Espace Admin */}
         <Route element={<ProtectedRoute roles={["admin"]} />}>
           <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/voitures" element={<GestionVoitures />} />
         </Route>
 
         {/* Espace Client */}
@@ -52,6 +54,9 @@ export default function AppRoutes() {
         <Route element={<ProtectedRoute roles={["co_admin", "admin"]} />}>
           <Route path="/co-admin" element={<CoAdminEspace />} />
         </Route>
+
+        
+
 
       </Route>
 
