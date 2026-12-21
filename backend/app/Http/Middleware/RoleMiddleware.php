@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 
 class RoleMiddleware
 {
-    // Usage dans les routes : ->middleware('role:admin') ou 'role:admin,agent'
+    // Usage dans les routes : ->middleware('role:admin') ou 'role:admin,co-admin'
     public function handle(Request $request, Closure $next, ...$roles)
     {
         $user = $request->user();

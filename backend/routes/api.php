@@ -1,14 +1,20 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
+
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\VoitureController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\PaiementController;
 use App\Http\Controllers\AnnulationController;
 
-// Rôles : visiteur (sans connexion), client, co_admin, admin, convoyeur
+use App\Http\Controllers\CandidatureController;
+use App\Http\Controllers\LivraisonController;
+use App\Http\Controllers\FideliteController;
+use App\Http\Controllers\CodePromoController;
+use App\Http\Controllers\NotificationController;
+
+// Rôles : visiteur, client, co_admin, admin, convoyeur
 
 // ---------- Routes publiques ----------
 Route::post('/auth/register', [AuthController::class, 'register']);
@@ -25,55 +31,60 @@ Route::post('/annulations', [AnnulationController::class, 'store']);
 // ---------- Routes connectées ----------
 Route::middleware('auth:sanctum')->group(function () {
 
+    // Authentification
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/auth/me', [AuthController::class, 'me']);
+
+    // Notifications
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::put('/notifications/{id}/lue', [NotificationController::class, 'marquerCommeLue']);
+
+    // Codes promo : consultation
+    Route::get('/codes-promo', [CodePromoController::class, 'index']);
+
+    // Gestion des candidatures par le candidat
+    Route::post('/candidatures', [CandidatureController::class, 'store']);
+    Route::get('/mes-candidatures', [CandidatureController::class, 'mesCandidatures']);
 
     // ---------- Admin ----------
     Route::middleware('role:admin')->prefix('admin')->group(function () {
 
         // Gestion des paiements
-        Route::patch('/paiements/{id}/confirmer', [
-            PaiementController::class,
-            'confirmer'
-        ]);
-
-        Route::patch('/paiements/{id}/refuser', [
-            PaiementController::class,
-            'refuser'
-        ]);
+        Route::patch('/paiements/{id}/confirmer', [PaiementController::class, 'confirmer']);
+        Route::patch('/paiements/{id}/refuser', [PaiementController::class, 'refuser']);
 
         // Gestion des annulations
         Route::get('/annulations', [AnnulationController::class, 'index']);
+        Route::patch('/annulations/{id}/accepter', [AnnulationController::class, 'accepter']);
+        Route::patch('/annulations/{id}/refuser', [AnnulationController::class, 'refuser']);
 
-        Route::patch('/annulations/{id}/accepter', [
-            AnnulationController::class,
-            'accepter'
-        ]);
-
-        Route::patch('/annulations/{id}/refuser', [
-            AnnulationController::class,
-            'refuser'
-        ]);
+        // Gestion des codes promo
+        Route::post('/codes-promo', [CodePromoController::class, 'store']);
+        Route::delete('/codes-promo/{codePromo}', [CodePromoController::class, 'destroy']);
     });
 
-    // ---------- Admin + co-admin ----------
-    Route::middleware('role:admin,co_admin')
-        ->prefix('gestion')
-        ->group(function () {
-            // Routes de gestion ajoutées par l'équipe.
-        });
+    // ---------- Admin et co-admin ----------
+    Route::middleware('role:admin,co_admin')->prefix('gestion')->group(function () {
 
-    // ---------- Client ----------
-    Route::middleware('role:client')
-        ->prefix('client')
-        ->group(function () {
-            // Routes de fidélité ajoutées par l'équipe.
-        });
+        // Candidatures
+        Route::get('/candidatures', [CandidatureController::class, 'index']);
+        Route::put('/candidatures/{id}/statut', [CandidatureController::class, 'updateStatus']);
+
+        // Livraisons
+        Route::get('/livraisons', [LivraisonController::class, 'indexAgent']);
+        Route::put('/livraisons/{id}/affecter', [LivraisonController::class, 'affecterConvoyeur']);
+    });
+
+    // ---------- Client : fidélité ----------
+    Route::middleware('role:client')->prefix('client')->group(function () {
+        Route::get('/fidelite', [FideliteController::class, 'index']);
+    });
 
     // ---------- Convoyeur ----------
-    Route::middleware('role:convoyeur')
-        ->prefix('convoyeur')
-        ->group(function () {
-            // Routes de livraison ajoutées par l'équipe.
-        });
+    Route::middleware('role:convoyeur')->prefix('convoyeur')->group(function () {
+
+        Route::get('/livraisons', [LivraisonController::class, 'index']);
+        Route::get('/livraisons/{id}', [LivraisonController::class, 'show']);
+        Route::put('/livraisons/{id}/statut', [LivraisonController::class, 'updateStatus']);
+    });
 });

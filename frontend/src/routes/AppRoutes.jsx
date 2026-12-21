@@ -8,36 +8,38 @@ import Accueil from "../pages/Accueil";
 import Catalogue from "../pages/Catalogue";
 import Connexion from "../pages/Connexion";
 import NonAutorise from "../pages/NonAutorise";
+import VoitureDetail from "../pages/VoitureDetail";
+
 import AdminDashboard from "../pages/admin/Dashboard";
+import GestionVoitures from "../pages/admin/GestionVoitures";
+
 import ClientEspace from "../pages/client/Espace";
 import ConvoyeurEspace from "../pages/convoyeur/Espace";
 import CoAdminEspace from "../pages/co_admin/Espace";
-import VoitureDetail from "../pages/VoitureDetail";
-import GestionVoitures from "../pages/admin/GestionVoitures";
 
-// Importer Register seulement après avoir créé ce fichier
-// import Register from "../pages/Register";
+import Candidatures from "../pages/co_admin/Candidatures";
+import Livraisons from "../pages/co_admin/Livraisons";
+import CodesPromo from "../pages/co_admin/CodesPromo";
 
 export default function AppRoutes() {
-
   return (
     <Routes>
-
       <Route element={<Layout />}>
 
         {/* Routes publiques */}
         <Route path="/" element={<Accueil />} />
         <Route path="/catalogue" element={<Catalogue />} />
         <Route path="/connexion" element={<Connexion />} />
-        {/* <Route path="/register" element={<Register />} /> */}
         <Route path="/non-autorise" element={<NonAutorise />} />
-        <Route path="/catalogue" element={<Catalogue />} />
         <Route path="/voitures/:id" element={<VoitureDetail />} />
 
         {/* Espace Admin */}
         <Route element={<ProtectedRoute roles={["admin"]} />}>
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/admin/voitures" element={<GestionVoitures />} />
+          <Route path="/admin/candidatures" element={<Candidatures />} />
+          <Route path="/admin/livraisons" element={<Livraisons />} />
+          <Route path="/admin/codes-promo" element={<CodesPromo />} />
         </Route>
 
         {/* Espace Client */}
@@ -53,13 +55,12 @@ export default function AppRoutes() {
         {/* Espace Co-admin et Admin */}
         <Route element={<ProtectedRoute roles={["co_admin", "admin"]} />}>
           <Route path="/co-admin" element={<CoAdminEspace />} />
+          <Route path="/co-admin/candidatures" element={<Candidatures />} />
+          <Route path="/co-admin/livraisons" element={<Livraisons />} />
+          <Route path="/co-admin/codes-promo" element={<CodesPromo />} />
         </Route>
 
-        
-
-
       </Route>
-
     </Routes>
   );
 }
