@@ -1,4 +1,6 @@
+
 import { Routes, Route } from "react-router-dom";
+
 import Layout from "../components/Layout";
 import ProtectedRoute from "../components/ProtectedRoute";
 
@@ -6,10 +8,15 @@ import Accueil from "../pages/Accueil";
 import Catalogue from "../pages/Catalogue";
 import Connexion from "../pages/Connexion";
 import NonAutorise from "../pages/NonAutorise";
+
 import AdminDashboard from "../pages/admin/Dashboard";
 import ClientEspace from "../pages/client/Espace";
 import ConvoyeurEspace from "../pages/convoyeur/Espace";
 import CoAdminEspace from "../pages/co_admin/Espace";
+
+import Candidatures from "../pages/co_admin/Candidatures";
+import Livraisons from "../pages/co_admin/Livraisons";
+import CodesPromo from "../pages/co_admin/CodesPromo";
 
 export default function AppRoutes() {
   return (
@@ -21,18 +28,30 @@ export default function AppRoutes() {
         <Route path="/connexion" element={<Connexion />} />
         <Route path="/non-autorise" element={<NonAutorise />} />
 
-        {/* Routes protégées par rôle */}
+        {/* Espace Admin */}
         <Route element={<ProtectedRoute roles={["admin"]} />}>
           <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/candidatures" element={<Candidatures />} />
+          <Route path="/admin/livraisons" element={<Livraisons />} />
+          <Route path="/admin/codes-promo" element={<CodesPromo />} />
         </Route>
+
+        {/* Espace Client */}
         <Route element={<ProtectedRoute roles={["client"]} />}>
           <Route path="/client" element={<ClientEspace />} />
         </Route>
+
+        {/* Espace Convoyeur */}
         <Route element={<ProtectedRoute roles={["convoyeur"]} />}>
           <Route path="/convoyeur" element={<ConvoyeurEspace />} />
         </Route>
-        <Route element={<ProtectedRoute roles={["co_admin", "admin"]} />}>
+
+        {/* Espace Co-admin */}
+        <Route element={<ProtectedRoute roles={["co_admin"]} />}>
           <Route path="/co-admin" element={<CoAdminEspace />} />
+          <Route path="/co-admin/candidatures" element={<Candidatures />} />
+          <Route path="/co-admin/livraisons" element={<Livraisons />} />
+          <Route path="/co-admin/codes-promo" element={<CodesPromo />} />
         </Route>
       </Route>
     </Routes>
