@@ -89,12 +89,27 @@ export default function Dashboard() {
                         Tableau de <span className="text-cyan-400">bord</span>
                     </h1>
                 </div>
-                <Link
-                    to="/admin/voitures"
-                    className="bg-cyan-400 hover:bg-cyan-300 text-[#0B1017] font-bold px-6 py-2.5 rounded-full shadow-lg shadow-cyan-500/30 transition"
-                >
-                    + Ajouter une voiture
-                </Link>
+               <div className="flex flex-wrap gap-3">
+    <Link
+        to="/admin/voitures"
+        className="bg-cyan-400 hover:bg-cyan-300 text-[#0B1017] font-bold px-6 py-2.5 rounded-full transition"
+    >
+        + Ajouter une voiture
+    </Link>
+
+    <Link
+        to="/admin/livraisons"
+        className="bg-emerald-400 hover:bg-emerald-300 text-[#0B1017] font-bold px-6 py-2.5 rounded-full transition"
+    >
+        Gestion des livraisons
+    </Link>
+    <Link
+    to="/admin/codes-promo"
+    className="bg-purple-400 hover:bg-purple-300 text-[#0B1017] font-bold px-6 py-2.5 rounded-full transition"
+>
+    Gestion des codes promo
+</Link>
+</div>
             </div>
 
             {/* Cartes de stats */}
