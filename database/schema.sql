@@ -4,10 +4,10 @@ USE location_voitures;
 
 CREATE TABLE utilisateur (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    nom VARCHAR(50) NOT NULL,
-    prenom VARCHAR(50) NOT NULL,
-    email VARCHAR(100) NOT NULL UNIQUE,
-    telephone VARCHAR(20) NOT NULL,
+    nom VARCHAR(100) NOT NULL,
+    prenom VARCHAR(100) NOT NULL,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    telephone VARCHAR(20) NULL,
     mot_de_passe VARCHAR(255) NULL,
     role ENUM('visiteur','client','co_admin','admin','convoyeur')
         NOT NULL DEFAULT 'visiteur',
@@ -121,10 +121,13 @@ CREATE TABLE paiement (
 
 CREATE TABLE annulation (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    id_reservation INT NOT NULL UNIQUE,
+    id_reservation INT NOT NULL,
     dateAnnulation DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     montantRembourse DECIMAL(10,2) NOT NULL DEFAULT 0
         CHECK (montantRembourse >= 0),
+    motif TEXT NULL,
+    statutAnnulation ENUM('En_Attente','Acceptee','Refusee')
+        NOT NULL DEFAULT 'En_Attente',
     FOREIGN KEY (id_reservation) REFERENCES reservation(id)
 );
 
@@ -175,6 +178,7 @@ CREATE TABLE livraison (
     FOREIGN KEY (id_convoyeur) REFERENCES utilisateur(id),
     FOREIGN KEY (id_lieu_livraison) REFERENCES lieu_livraison(id)
 );
+
 CREATE TABLE personal_access_tokens (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     tokenable_type VARCHAR(255) NOT NULL,
@@ -186,13 +190,9 @@ CREATE TABLE personal_access_tokens (
     expires_at TIMESTAMP NULL,
     created_at TIMESTAMP NULL,
     updated_at TIMESTAMP NULL,
-
     INDEX tokenable_type_tokenable_id_index (
         tokenable_type,
         tokenable_id
     ),
-
-    INDEX personal_access_tokens_expires_at_index (
-        expires_at
-    )
+    INDEX personal_access_tokens_expires_at_index (expires_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

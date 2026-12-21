@@ -11,10 +11,10 @@ class AuthController extends Controller
     public function register(Request $request)
     {
         $data = $request->validate([
-            'nom'       => 'required|string|max:50',
-            'prenom'    => 'required|string|max:50',
-            'email'     => 'required|email|max:100',
-            'telephone' => 'required|string|max:20',
+            'nom'       => 'required|string|max:100',
+            'prenom'    => 'required|string|max:100',
+            'email'     => 'required|email|max:255',
+            'telephone' => 'nullable|string|max:20',
             'password'  => 'required|string|min:8|confirmed',
         ]);
 
@@ -32,13 +32,14 @@ class AuthController extends Controller
         $fields = [
             'nom'           => $data['nom'],
             'prenom'        => $data['prenom'],
-            'telephone'     => $data['telephone'],
+            'telephone'     => $data['telephone'] ?? null,
             'mot_de_passe'  => Hash::make($data['password']),
             'role'          => 'client',
             'statut_compte' => 'Actif',
         ];
 
         if ($existing) {
+            // Transformer l'ancien visiteur en client.
             $existing->update($fields);
             $user = $existing;
         } else {
