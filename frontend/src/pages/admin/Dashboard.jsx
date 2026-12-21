@@ -96,6 +96,12 @@ export default function Dashboard() {
     >
         + Ajouter une voiture
     </Link>
+    <Link
+    to="/admin/candidatures"
+    className="bg-yellow-400 hover:bg-yellow-300 text-[#0B1017] font-bold px-6 py-2.5 rounded-full transition"
+>
+    Gestion des candidatures
+</Link>
 
     <Link
         to="/admin/livraisons"

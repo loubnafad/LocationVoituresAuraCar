@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import api from "../../services/api";
 
@@ -8,36 +9,37 @@ function Livraisons() {
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState("");
 
-  // Charger les livraisons et les convoyeurs
+  const chargerDonnees = async () => {
+    try {
+      setChargement(true);
+
+      const [resLivraisons, resConvoyeurs] = await Promise.all([
+        api.get("/gestion/livraisons"),
+        api.get("/gestion/convoyeurs"),
+      ]);
+
+      setLivraisons(resLivraisons.data);
+      setConvoyeurs(resConvoyeurs.data);
+      setErreur("");
+    } catch (error) {
+      setErreur("Impossible de charger les données.");
+      console.error(error);
+    } finally {
+      setChargement(false);
+    }
+  };
+
   useEffect(() => {
-    const chargerDonnees = async () => {
-      try {
-        const [resLivraisons, resConvoyeurs] = await Promise.all([
-          api.get("/gestion/livraisons"),
-          api.get("/gestion/convoyeurs"),
-        ]);
-
-        setLivraisons(resLivraisons.data);
-        setConvoyeurs(resConvoyeurs.data);
-      } catch (error) {
-        setErreur("Impossible de charger les données.");
-      } finally {
-        setChargement(false);
-      }
-    };
-
     chargerDonnees();
   }, []);
 
-  // Changer le convoyeur sélectionné
   const changerSelection = (idLivraison, idConvoyeur) => {
-    setSelection({
-      ...selection,
+    setSelection((ancienne) => ({
+      ...ancienne,
       [idLivraison]: idConvoyeur,
-    });
+    }));
   };
 
-  // Affecter un convoyeur à une livraison
   const affecterConvoyeur = async (idLivraison) => {
     const idConvoyeur = selection[idLivraison];
 
@@ -49,109 +51,147 @@ function Livraisons() {
     try {
       const response = await api.put(
         `/gestion/livraisons/${idLivraison}/affecter`,
-        {
-          id_convoyeur: idConvoyeur,
-        }
+        { id_convoyeur: idConvoyeur }
       );
 
-      alert(response.data.message);
+      alert(response.data.message || "Convoyeur affecté avec succès.");
 
-      // Actualiser les livraisons
-      const res = await api.get("/gestion/livraisons");
-      setLivraisons(res.data);
-
-      // Effacer la sélection après affectation
-      setSelection({
-        ...selection,
+      setSelection((ancienne) => ({
+        ...ancienne,
         [idLivraison]: "",
-      });
+      }));
+
+      await chargerDonnees();
     } catch (error) {
       alert(
         error.response?.data?.message ||
-          "Erreur lors de l'affectation du convoyeur."
+        "Erreur lors de l'affectation du convoyeur."
       );
     }
   };
 
   if (chargement) {
-    return <p>Chargement des livraisons...</p>;
+    return (
+      <div className="min-h-screen bg-ink flex items-center justify-center">
+        <p className="text-neon font-semibold">
+          Chargement des livraisons...
+        </p>
+      </div>
+    );
   }
 
   if (erreur) {
-    return <p>{erreur}</p>;
+    return (
+      <div className="min-h-screen bg-ink p-8">
+        <p className="text-red-400 bg-red-500/10 p-4 rounded-lg">
+          {erreur}
+        </p>
+      </div>
+    );
   }
 
   return (
-    <div>
-      <h1>Gestion des livraisons</h1>
+    <div className="min-h-screen bg-ink px-4 py-10">
+      <div className="max-w-7xl mx-auto">
 
-      {livraisons.length === 0 ? (
-        <p>Aucune livraison disponible.</p>
-      ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Réservation</th>
-              <th>Convoyeur actuel</th>
-              <th>Choisir un convoyeur</th>
-              <th>Statut</th>
-              <th>Action</th>
-            </tr>
-          </thead>
+        <div className="mb-8">
+          <p className="text-neon uppercase tracking-widest text-sm font-semibold mb-2">
+            Espace gestion
+          </p>
 
-          <tbody>
-            {livraisons.map((livraison) => (
-              <tr key={livraison.id}>
-                <td>{livraison.id}</td>
+          <h1 className="text-3xl font-bold text-silver">
+            Gestion des livraisons
+          </h1>
 
-                <td>{livraison.id_reservation}</td>
+          <p className="text-mute mt-2">
+            Consultez les livraisons et affectez les convoyeurs disponibles.
+          </p>
+        </div>
 
-                <td>
-                  {livraison.id_convoyeur || "Non affecté"}
-                </td>
+        <div className="bg-panel border border-edge rounded-xl p-5 mb-6">
+          <p className="text-mute text-sm">Nombre de livraisons</p>
+          <p className="text-3xl text-neon font-bold mt-1">
+            {livraisons.length}
+          </p>
+        </div>
 
-                <td>
-                  <select
-                    value={selection[livraison.id] || ""}
-                    onChange={(e) =>
-                      changerSelection(
-                        livraison.id,
-                        e.target.value
-                      )
-                    }
+        {livraisons.length === 0 ? (
+          <div className="bg-panel border border-edge rounded-xl p-8 text-center">
+            <p className="text-silver font-semibold">
+              Aucune livraison disponible.
+            </p>
+          </div>
+        ) : (
+          <div className="bg-panel border border-edge rounded-xl overflow-x-auto">
+            <table className="w-full text-left min-w-[850px]">
+              <thead className="bg-ink text-mute text-sm">
+                <tr>
+                  <th className="p-4">ID</th>
+                  <th className="p-4">Réservation</th>
+                  <th className="p-4">Convoyeur actuel</th>
+                  <th className="p-4">Choisir un convoyeur</th>
+                  <th className="p-4">Statut</th>
+                  <th className="p-4">Action</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {livraisons.map((livraison) => (
+                  <tr
+                    key={livraison.id}
+                    className="border-t border-edge text-silver hover:bg-ink/50 transition"
                   >
-                    <option value="">
-                      Choisir un convoyeur
-                    </option>
+                    <td className="p-4">{livraison.id}</td>
 
-                    {convoyeurs.map((convoyeur) => (
-                      <option
-                        key={convoyeur.id}
-                        value={convoyeur.id}
+                    <td className="p-4">
+                      {livraison.id_reservation}
+                    </td>
+
+                    <td className="p-4">
+                      {livraison.id_convoyeur || "Non affecté"}
+                    </td>
+
+                    <td className="p-4">
+                      <select
+                        value={selection[livraison.id] || ""}
+                        onChange={(e) =>
+                          changerSelection(livraison.id, e.target.value)
+                        }
+                        className="bg-ink border border-edge rounded-lg p-2 text-silver w-full focus:outline-none focus:border-neon"
                       >
-                        {convoyeur.nom} {convoyeur.prenom}
-                      </option>
-                    ))}
-                  </select>
-                </td>
+                        <option value="">Choisir un convoyeur</option>
 
-                <td>{livraison.statutLivraison}</td>
+                        {convoyeurs.map((convoyeur) => (
+                          <option key={convoyeur.id} value={convoyeur.id}>
+                            {convoyeur.nom} {convoyeur.prenom}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
 
-                <td>
-                  <button
-                    onClick={() =>
-                      affecterConvoyeur(livraison.id)
-                    }
-                  >
-                    Affecter
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+                    <td className="p-4">
+                      <span className="text-neon text-sm">
+                        {livraison.statutLivraison ||
+                          livraison.statut_livraison ||
+                          "Non renseigné"}
+                      </span>
+                    </td>
+
+                    <td className="p-4">
+                      <button
+                        onClick={() => affecterConvoyeur(livraison.id)}
+                        className="bg-neon text-ink font-semibold rounded-lg px-4 py-2 hover:bg-cyan-300 transition"
+                      >
+                        Affecter
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

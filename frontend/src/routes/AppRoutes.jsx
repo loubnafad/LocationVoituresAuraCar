@@ -22,6 +22,7 @@ import Livraisons from "../pages/co_admin/Livraisons";
 import Fidelite from "../pages/client/Fidelite";
 import CodesPromoClient from "../pages/client/CodesPromo";
 import ConvoyeurLivraisons from "../pages/convoyeur/Livraisons";
+import Candidature from "../pages/Candidature";
 export default function AppRoutes() {
   return (
     <Routes>
@@ -33,7 +34,7 @@ export default function AppRoutes() {
         <Route path="/connexion" element={<Connexion />} />
         <Route path="/non-autorise" element={<NonAutorise />} />
         <Route path="/voitures/:id" element={<VoitureDetail />} />
-
+<Route path="/candidature" element={<Candidature />} />
         {/* Espace Admin */}
         <Route element={<ProtectedRoute roles={["admin"]} />}>
           <Route path="/admin" element={<AdminDashboard />} />

@@ -1,3 +1,4 @@
+
 import { Link } from "react-router-dom";
 
 const menus = [
@@ -13,35 +14,30 @@ const menus = [
     lien: "/co-admin/livraisons",
     icon: "🚚",
   },
-  {
-    titre: "Codes promo",
-    description: "Créer, consulter et désactiver les codes promotionnels.",
-    lien: "/co-admin/codes-promo",
-    icon: "🎟️",
-  },
 ];
 
 export default function Espace() {
   return (
-    <div className="min-h-screen bg-[#0B1017] text-white p-6 md:p-10">
-      <div className="max-w-7xl mx-auto">
-        <p className="text-cyan-400 font-semibold mb-2">
+    <div className="min-h-screen bg-ink text-silver px-4 py-12">
+      <div className="max-w-6xl mx-auto">
+
+        <p className="text-neon font-semibold tracking-widest text-sm mb-2">
           ESPACE DE GESTION
         </p>
 
         <h1 className="text-3xl md:text-4xl font-bold">
-          Bonjour, <span className="text-cyan-400">Agent AuraCar</span>
+          Bonjour, <span className="text-neon">Agent AuraCar</span>
         </h1>
 
-        <p className="text-gray-400 mt-3 mb-10">
-          Gérez les candidatures, les livraisons et les codes promotionnels.
+        <p className="text-mute mt-3 mb-10">
+          Gérez les candidatures et les livraisons.
         </p>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {menus.map((menu) => (
             <div
               key={menu.lien}
-              className="bg-[#101823] border border-white/10 rounded-2xl p-6 hover:border-cyan-400 transition"
+              className="bg-panel border border-edge rounded-2xl p-7 hover:border-neon transition"
             >
               <div className="text-4xl mb-5">{menu.icon}</div>
 
@@ -49,13 +45,13 @@ export default function Espace() {
                 {menu.titre}
               </h2>
 
-              <p className="text-gray-400 text-sm mb-6">
+              <p className="text-mute text-sm mb-6">
                 {menu.description}
               </p>
 
               <Link
                 to={menu.lien}
-                className="inline-block bg-cyan-400 text-[#0B1017] font-bold px-5 py-2 rounded-full hover:bg-cyan-300 transition"
+                className="inline-block bg-neon text-ink font-bold px-5 py-3 rounded-lg hover:bg-cyan-300 transition"
               >
                 Accéder →
               </Link>

@@ -11,6 +11,7 @@ export default function Candidatures() {
     try {
       setLoading(true);
       const response = await api.get("/gestion/candidatures");
+
       setCandidatures(response.data.candidatures || response.data);
       setErreur("");
     } catch (error) {
@@ -24,13 +25,15 @@ export default function Candidatures() {
   const changerStatut = async (id, statut) => {
     try {
       await api.put(`/gestion/candidatures/${id}/statut`, {
-        statut: statut,
+        statut_candidature: statut,
       });
 
-      chargerCandidatures();
+      await chargerCandidatures();
     } catch (error) {
-      alert("Erreur lors de la modification du statut.");
-      console.error(error);
+      alert(
+        error.response?.data?.message ||
+        "Erreur lors de la modification du statut."
+      );
     }
   };
 
@@ -39,83 +42,111 @@ export default function Candidatures() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gray-100 p-6">
-      <div className="mx-auto max-w-6xl">
-        <h1 className="mb-2 text-3xl font-bold text-gray-800">
-          Gestion des candidatures
-        </h1>
+    <div className="min-h-screen bg-ink px-4 py-10">
+      <div className="max-w-6xl mx-auto">
 
-        <p className="mb-6 text-gray-500">
-          Consultez et gérez les candidatures des futurs convoyeurs.
-        </p>
+        <div className="mb-8">
+          <p className="text-neon uppercase tracking-widest text-sm font-semibold mb-2">
+            Espace gestion
+          </p>
 
-        {loading && <p>Chargement des candidatures...</p>}
+          <h1 className="text-3xl font-bold text-silver">
+            Gestion des candidatures
+          </h1>
 
-        {erreur && <p className="text-red-600">{erreur}</p>}
+          <p className="text-mute mt-2">
+            Consultez et gérez les candidatures des futurs convoyeurs.
+          </p>
+        </div>
+
+        {loading && (
+          <p className="text-neon text-center py-8">
+            Chargement des candidatures...
+          </p>
+        )}
+
+        {erreur && (
+          <p className="text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg p-4">
+            {erreur}
+          </p>
+        )}
 
         {!loading && !erreur && candidatures.length === 0 && (
-          <div className="rounded-xl bg-white p-8 text-center shadow">
-            Aucune candidature pour le moment.
+          <div className="bg-panel border border-edge rounded-xl p-8 text-center">
+            <p className="text-silver font-semibold">
+              Aucune candidature pour le moment.
+            </p>
+            <p className="text-mute mt-2">
+              Les nouvelles candidatures apparaîtront ici.
+            </p>
           </div>
         )}
 
-        <div className="space-y-4">
-          {candidatures.map((candidature) => (
-            <div
-              key={candidature.id}
-              className="rounded-xl bg-white p-5 shadow"
-            >
-              <h2 className="text-lg font-bold text-gray-800">
-                {candidature.utilisateur?.nom ||
-                  candidature.nom ||
-                  "Candidat"}
-                {" "}
-                {candidature.utilisateur?.prenom ||
-                  candidature.prenom ||
-                  ""}
-              </h2>
+        <div className="space-y-5">
+          {candidatures.map((candidature) => {
+            const statut = candidature.statut_candidature;
 
-              <p className="mt-2 text-gray-600">
-                Expérience : {candidature.experience || "Non renseignée"}
-              </p>
+            return (
+              <div
+                key={candidature.id}
+                className="bg-panel border border-edge rounded-xl p-6 shadow-lg"
+              >
+                <div className="flex flex-wrap justify-between gap-3">
+                  <h2 className="text-xl font-bold text-silver">
+                    {candidature.utilisateur?.nom ||
+                      candidature.nom ||
+                      `Candidat #${candidature.id_candidat}`}
+                  </h2>
 
-              <p className="mt-2 text-sm text-gray-500">
-                Statut : {candidature.statut || "En attente"}
-              </p>
+                  <span className="text-neon text-sm font-semibold">
+                    {statut || "En_Attente"}
+                  </span>
+                </div>
 
-              <div className="mt-4 flex flex-wrap gap-3">
-                {candidature.cv && (
+                <p className="text-mute mt-4">
+                  Expérience :
+                  <span className="text-silver ml-2">
+                    {candidature.experience || "Non renseignée"}
+                  </span>
+                </p>
+
+                {candidature.copie_permis && (
                   <a
-                    href={`http://localhost:8000/storage/${candidature.cv}`}
+                    href={`http://localhost:8000/storage/${candidature.copie_permis}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="rounded-lg bg-gray-200 px-4 py-2 text-sm"
+                    className="inline-block mt-4 text-neon hover:underline"
                   >
-                    Voir le CV
+                    Consulter le permis
                   </a>
                 )}
 
-                <button
-                  onClick={() =>
-                    changerStatut(candidature.id, "Acceptee")
-                  }
-                  className="rounded-lg bg-teal-600 px-4 py-2 text-sm text-white"
-                >
-                  Accepter
-                </button>
+                {statut === "En_Attente" && (
+                  <div className="flex flex-wrap gap-3 mt-5">
+                    <button
+                      onClick={() =>
+                        changerStatut(candidature.id, "Acceptee")
+                      }
+                      className="bg-neon text-ink font-semibold rounded-lg px-5 py-2 hover:bg-cyan-300 transition"
+                    >
+                      Accepter
+                    </button>
 
-                <button
-                  onClick={() =>
-                    changerStatut(candidature.id, "Refusee")
-                  }
-                  className="rounded-lg bg-red-600 px-4 py-2 text-sm text-white"
-                >
-                  Refuser
-                </button>
+                    <button
+                      onClick={() =>
+                        changerStatut(candidature.id, "Refusee")
+                      }
+                      className="bg-red-600 text-white font-semibold rounded-lg px-5 py-2 hover:bg-red-500 transition"
+                    >
+                      Refuser
+                    </button>
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
+
       </div>
     </div>
   );
