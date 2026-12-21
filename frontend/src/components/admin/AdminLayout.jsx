@@ -12,7 +12,8 @@ export default function AdminLayout() {
 
     const logout = () => {
         localStorage.removeItem('token'); // adapte à ta logique d'auth
-        navigate('/login');
+        localStorage.removeItem('user');
+        navigate('/connexion');
     };
 
     return (

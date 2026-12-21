@@ -160,7 +160,7 @@ export default function Connexion() {
         <p className="text-center text-sm text-gray-400 mt-6">
           Vous n'avez pas de compte ?
           <Link
-            to="/register"
+            to="/inscription"
             className="ml-1 font-semibold text-cyan-400 hover:text-cyan-300 transition"
           >
             Créer un compte
