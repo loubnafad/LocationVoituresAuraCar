@@ -15,7 +15,15 @@ public function indexAgent()
 {
     return response()->json(Livraison::all());
 }
+// L'agent consulte la liste des convoyeurs
+public function listeConvoyeurs()
+{
+    $convoyeurs = User::where('role', 'convoyeur')
+        ->select('id', 'nom', 'prenom', 'email', 'telephone')
+        ->get();
 
+    return response()->json($convoyeurs);
+}
 // L'agent affecte un convoyeur à une livraison
 public function affecterConvoyeur(Request $request, $id)
 {

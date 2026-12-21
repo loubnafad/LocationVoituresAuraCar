@@ -72,6 +72,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
         // Livraisons
         Route::get('/livraisons', [LivraisonController::class, 'indexAgent']);
+        Route::get('/convoyeurs', [LivraisonController::class, 'listeConvoyeurs']);
         Route::put('/livraisons/{id}/affecter', [LivraisonController::class, 'affecterConvoyeur']);
     });
 
