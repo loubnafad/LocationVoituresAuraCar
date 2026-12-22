@@ -56,24 +56,20 @@ Route::middleware('auth:sanctum')->group(function () {
         ]);
     });
 
-    // ---------- Admin + co-admin ----------
-    Route::middleware('role:admin,co_admin')
-        ->prefix('gestion')
-        ->group(function () {
-            // Routes de gestion ajoutées par l'équipe.
-        });
+    // Routes réservées à l'administrateur secondaire
+    Route::middleware('role:admin,co_admin')->prefix('gestion')->group(function () {
+    });
 
-    // ---------- Client ----------
-    Route::middleware('role:client')
-        ->prefix('client')
-        ->group(function () {
-            // Routes de fidélité ajoutées par l'équipe.
-        });
+    // Routes réservées aux clients
+    Route::middleware('role:client')->prefix('client')->group(function () {
 
-    // ---------- Convoyeur ----------
-    Route::middleware('role:convoyeur')
-        ->prefix('convoyeur')
-        ->group(function () {
-            // Routes de livraison ajoutées par l'équipe.
-        });
+        Route::get('/reservations', [
+            ReservationController::class,
+            'index'
+        ]);
+    });
+
+    // Routes réservées aux convoyeurs
+    Route::middleware('role:convoyeur')->prefix('convoyeur')->group(function () {
+    });
 });
