@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -7,6 +8,7 @@ use App\Http\Controllers\VoitureController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\PaiementController;
 use App\Http\Controllers\AnnulationController;
+use App\Http\Controllers\DashboardController;
 
 use App\Http\Controllers\CandidatureController;
 use App\Http\Controllers\LivraisonController;
@@ -14,21 +16,20 @@ use App\Http\Controllers\FideliteController;
 use App\Http\Controllers\CodePromoController;
 use App\Http\Controllers\NotificationController;
 
-// Rôles : visiteur, client, co_admin, admin, convoyeur
-
 // ---------- Routes publiques ----------
+
 Route::post('/auth/register', [AuthController::class, 'register']);
 Route::post('/auth/login', [AuthController::class, 'login']);
 
 Route::get('/voitures', [VoitureController::class, 'index']);
 Route::get('/voitures/{id}', [VoitureController::class, 'show']);
 
-// ---------- Réservations, paiements et annulations ----------
 Route::post('/reservations', [ReservationController::class, 'store']);
 Route::post('/paiements', [PaiementController::class, 'store']);
 Route::post('/annulations', [AnnulationController::class, 'store']);
 
-// ---------- Routes connectées ----------
+// ---------- Routes protégées ----------
+
 Route::middleware('auth:sanctum')->group(function () {
 
     // Authentification
@@ -42,28 +43,37 @@ Route::middleware('auth:sanctum')->group(function () {
     // Codes promo : consultation
     Route::get('/codes-promo', [CodePromoController::class, 'index']);
 
-    // Gestion des candidatures par le candidat
+    // Candidatures du candidat
     Route::post('/candidatures', [CandidatureController::class, 'store']);
     Route::get('/mes-candidatures', [CandidatureController::class, 'mesCandidatures']);
 
-    // ---------- Admin ----------
+    // ---------- Administration ----------
+
     Route::middleware('role:admin')->prefix('admin')->group(function () {
 
-        // Gestion des paiements
+        // Tableau de bord
+        Route::get('/dashboard', [DashboardController::class, 'index']);
+
+        // Réservations
+        Route::get('/reservations', [ReservationController::class, 'adminIndex']);
+
+        // Paiements
+        Route::get('/paiements', [PaiementController::class, 'adminIndex']);
         Route::patch('/paiements/{id}/confirmer', [PaiementController::class, 'confirmer']);
         Route::patch('/paiements/{id}/refuser', [PaiementController::class, 'refuser']);
 
-        // Gestion des annulations
+        // Annulations et remboursements
         Route::get('/annulations', [AnnulationController::class, 'index']);
         Route::patch('/annulations/{id}/accepter', [AnnulationController::class, 'accepter']);
         Route::patch('/annulations/{id}/refuser', [AnnulationController::class, 'refuser']);
 
-        // Gestion des codes promo
+        // Codes promo
         Route::post('/codes-promo', [CodePromoController::class, 'store']);
         Route::delete('/codes-promo/{codePromo}', [CodePromoController::class, 'destroy']);
     });
 
     // ---------- Admin et co-admin ----------
+
     Route::middleware('role:admin,co_admin')->prefix('gestion')->group(function () {
 
         // Candidatures
@@ -76,12 +86,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/livraisons/{id}/affecter', [LivraisonController::class, 'affecterConvoyeur']);
     });
 
-    // ---------- Client : fidélité ----------
+    // ---------- Client ----------
+
     Route::middleware('role:client')->prefix('client')->group(function () {
+
+        Route::get('/reservations', [ReservationController::class, 'index']);
         Route::get('/fidelite', [FideliteController::class, 'index']);
     });
 
     // ---------- Convoyeur ----------
+
     Route::middleware('role:convoyeur')->prefix('convoyeur')->group(function () {
 
         Route::get('/livraisons', [LivraisonController::class, 'index']);

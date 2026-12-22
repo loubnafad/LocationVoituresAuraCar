@@ -24,7 +24,7 @@ class AuthController extends Controller
             return response()->json([
                 'message' => 'Cet email est déjà utilisé.',
                 'errors' => [
-                    'email' => ['Cet email est déjà utilisé.']
+                    'email' => ['Cet email est déjà utilisé.'],
                 ],
             ], 422);
         }
@@ -57,6 +57,7 @@ class AuthController extends Controller
                 'id'     => $user->id,
                 'nom'    => $user->nom,
                 'prenom' => $user->prenom,
+                'email'  => $user->email,
                 'role'   => $user->role,
             ],
         ], 201);
@@ -102,6 +103,7 @@ class AuthController extends Controller
                 'id'     => $user->id,
                 'nom'    => $user->nom,
                 'prenom' => $user->prenom,
+                'email'  => $user->email,
                 'role'   => $user->role,
             ],
         ], 200);
@@ -124,6 +126,7 @@ class AuthController extends Controller
             'id'     => $user->id,
             'nom'    => $user->nom,
             'prenom' => $user->prenom,
+            'email'  => $user->email,
             'role'   => $user->role,
         ]);
     }

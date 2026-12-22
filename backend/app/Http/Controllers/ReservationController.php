@@ -153,4 +153,46 @@ class ReservationController extends Controller
             'acompteAPayer' => $acompteAPayer,
         ], 201);
     }
+
+    // Consulter les réservations du client connecté
+    public function index()
+    {
+        $client = Auth::guard('sanctum')->user();
+
+        if (!$client || $client->role !== 'client') {
+            return response()->json([
+                'message' => 'Accès réservé aux clients.'
+            ], 403);
+        }
+
+        $reservations = Reservation::with([
+            'voiture',
+            'paiements'
+        ])
+            ->where('id_client', $client->id)
+            ->orderByDesc('id')
+            ->get();
+
+        return response()->json([
+            'message' => 'Liste de vos réservations.',
+            'reservations' => $reservations
+        ], 200);
+    }
+
+    // Consulter toutes les réservations (administrateur)
+    public function adminIndex()
+    {
+        $reservations = Reservation::with([
+            'client',
+            'voiture',
+            'paiements'
+        ])
+            ->orderByDesc('id')
+            ->get();
+
+        return response()->json([
+            'message' => 'Liste de toutes les réservations.',
+            'reservations' => $reservations
+        ], 200);
+    }
 }
