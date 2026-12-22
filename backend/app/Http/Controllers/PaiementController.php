@@ -259,4 +259,19 @@ class PaiementController extends Controller
             'paiement' => $resultat['paiement'],
         ], 200);
     }
+
+    public function adminIndex()
+    {
+        $paiements = Paiement::with([
+            'reservation.client',
+            'reservation.voiture'
+        ])
+            ->orderByDesc('id')
+            ->get();
+
+        return response()->json([
+            'message' => 'Liste de tous les paiements.',
+            'paiements' => $paiements
+        ], 200);
+    }
 }
