@@ -1,9 +1,10 @@
 import { Link, useSearchParams } from "react-router-dom";
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import api from "../services/api";
 import { Users, Settings2, Fuel, Car } from "lucide-react";
 import BoutonsReserver from "../components/BoutonsReserver";
+import { useLang } from "../context/LanguageContext";
 
 const STORAGE = import.meta.env.VITE_STORAGE_URL;
 
@@ -43,17 +44,27 @@ const cardVariants = {
 };
 
 function Catalogue() {
+  const { lang, t } = useLang();
+  const direction = lang === "ar" ? "rtl" : "ltr";
+
   const [voitures, setVoitures] = useState([]);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState("");
 
   // Filtres
   const [recherche, setRecherche] = useState("");
-  // La catégorie peut venir de l'adresse (ex : /catalogue?categorie=VIP depuis l'accueil)
+
+  // La catégorie peut venir de l'adresse
   const [categorie, setCategorie] = useState(() => {
-    const demandee = new URLSearchParams(window.location.search).get("categorie");
-    return ["Ville", "Mariage", "Montagne", "VIP"].includes(demandee) ? demandee : "Toutes";
+    const demandee = new URLSearchParams(window.location.search).get(
+      "categorie"
+    );
+
+    return ["Ville", "Mariage", "Montagne", "VIP"].includes(demandee)
+      ? demandee
+      : "Toutes";
   });
+
   const [prixMax, setPrixMax] = useState(10000);
   const [tri, setTri] = useState("default");
 
@@ -61,7 +72,7 @@ function Catalogue() {
   const [searchParams, setSearchParams] = useSearchParams();
   const pageActuelle = Number(searchParams.get("page")) || 1;
 
-  // On garde les autres paramètres de l'adresse (ex : categorie) en changeant de page
+  // Changer de page
   const allerPage = (nouvellePage) => {
     setSearchParams((params) => {
       params.set("page", String(nouvellePage));
@@ -69,13 +80,18 @@ function Catalogue() {
     });
   };
 
-  // Choisir une catégorie : on met aussi l'adresse à jour et on revient à la page 1
+  // Choisir une catégorie
   const changerCategorie = (valeur) => {
     setCategorie(valeur);
+
     setSearchParams(
       (params) => {
-        if (valeur === "Toutes") params.delete("categorie");
-        else params.set("categorie", valeur);
+        if (valeur === "Toutes") {
+          params.delete("categorie");
+        } else {
+          params.set("categorie", valeur);
+        }
+
         params.delete("page");
         return params;
       },
@@ -83,7 +99,7 @@ function Catalogue() {
     );
   };
 
-  // Remonte en haut quand la page change (suivant, précédent ou retour du navigateur)
+  // Remonter en haut lorsque la page change
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [pageActuelle]);
@@ -106,16 +122,15 @@ function Catalogue() {
         setVoitures(donnees);
       } catch (error) {
         console.error("Erreur API :", error);
-        setErreur(
-          "Impossible de charger les voitures. Vérifiez votre connexion au serveur."
-        );
+
+        setErreur(t("load_error"));
       } finally {
         setChargement(false);
       }
     };
 
     chargerVoitures();
-  }, []);
+  }, [lang]);
 
   // Récupérer l'image principale
   const getImage = (voiture) => {
@@ -124,7 +139,12 @@ function Catalogue() {
     const imagePrincipale =
       images.find((img) => img.est_principale) || images[0];
 
-    if (!imagePrincipale?.chemin) return null;
+    if (
+      !imagePrincipale?.chemin ||
+      typeof imagePrincipale.chemin !== "string"
+    ) {
+      return null;
+    }
 
     if (imagePrincipale.chemin.startsWith("http")) {
       return imagePrincipale.chemin;
@@ -133,9 +153,18 @@ function Catalogue() {
     return `${STORAGE}/${imagePrincipale.chemin}`;
   };
 
-  // Afficher directement la catégorie de la base de données
+  // Catégorie provenant de la base de données
   const getCategorie = (voiture) => {
-    return voiture.CategorieVoiture || "Automobile";
+    const valeur = voiture.CategorieVoiture || "Automobile";
+
+    const cles = {
+      Ville: "cat_Ville",
+      Mariage: "cat_Mariage",
+      Montagne: "cat_Montagne",
+      VIP: "cat_VIP",
+    };
+
+    return cles[valeur] ? t(cles[valeur]) : valeur;
   };
 
   // Filtrage et tri
@@ -188,7 +217,6 @@ function Catalogue() {
     pageActuelle * voituresParPage
   );
 
-
   // Réinitialiser les filtres
   const reinitialiserFiltres = () => {
     setRecherche("");
@@ -199,8 +227,10 @@ function Catalogue() {
   };
 
   return (
-    <div className="min-h-screen bg-ink px-4 py-10 sm:px-8 lg:px-12">
-
+    <div
+      dir={direction}
+      className="min-h-screen bg-ink px-4 py-10 sm:px-8 lg:px-12"
+    >
       {/* EN-TÊTE */}
       <motion.div
         initial={{ opacity: 0, y: -20 }}
@@ -209,16 +239,15 @@ function Catalogue() {
         className="mx-auto mb-10 max-w-7xl"
       >
         <p className="mb-2 text-xs font-semibold uppercase tracking-[0.3em] text-neon">
-          Découvrez notre collection
+          {t("catalogue_eyebrow")}
         </p>
 
         <h1 className="text-3xl font-bold text-silver sm:text-4xl">
-          Notre catalogue
+          {t("catalogue_title")}
         </h1>
 
         <p className="mt-3 max-w-xl text-sm leading-6 text-mute">
-          Trouvez le véhicule idéal pour vos déplacements.
-          Confort, élégance et liberté vous accompagnent.
+          {t("catalogue_subtitle")}
         </p>
       </motion.div>
 
@@ -227,35 +256,35 @@ function Catalogue() {
 
         {/* FILTRES À GAUCHE */}
         <motion.aside
-          initial={{ opacity: 0, x: -20 }}
+          initial={{ opacity: 0, x: direction === "rtl" ? 20 : -20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.9 }}
           className="h-fit rounded-2xl border border-edge bg-panel p-5 shadow-sm lg:sticky lg:top-24"
         >
           <div className="mb-6 flex items-center justify-between">
             <h2 className="text-lg font-bold text-silver">
-              Filtres
+              {t("filters")}
             </h2>
 
             <button
               onClick={reinitialiserFiltres}
               className="text-xs font-medium text-neon transition hover:text-silver"
             >
-              Réinitialiser
+              {t("reset")}
             </button>
           </div>
 
           {/* RECHERCHE */}
           <div className="mb-6">
             <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-mute">
-              Rechercher une voiture
+              {t("search_car")}
             </label>
 
             <input
               type="text"
               value={recherche}
               onChange={(e) => setRecherche(e.target.value)}
-              placeholder="Marque ou modèle..."
+              placeholder={t("search_placeholder")}
               className="w-full rounded-xl border border-edge bg-ink px-3 py-3 text-sm outline-none transition focus:border-neon"
             />
           </div>
@@ -263,16 +292,16 @@ function Catalogue() {
           {/* CATÉGORIE */}
           <div className="mb-6">
             <label className="mb-3 block text-xs font-semibold uppercase tracking-wider text-mute">
-              Catégorie
+              {t("category")}
             </label>
 
             <div className="space-y-3">
               {[
-                { label: "Toutes les voitures", value: "Toutes" },
-                { label: "Ville", value: "Ville" },
-                { label: "Mariage", value: "Mariage" },
-                { label: "Montagne", value: "Montagne" },
-                { label: "VIP", value: "VIP" },
+                { label: t("all_cars"), value: "Toutes" },
+                { label: t("cat_Ville"), value: "Ville" },
+                { label: t("cat_Mariage"), value: "Mariage" },
+                { label: t("cat_Montagne"), value: "Montagne" },
+                { label: t("cat_VIP"), value: "VIP" },
               ].map((item) => (
                 <label
                   key={item.value}
@@ -286,6 +315,7 @@ function Catalogue() {
                     onChange={(e) => changerCategorie(e.target.value)}
                     className="accent-cyan-400"
                   />
+
                   {item.label}
                 </label>
               ))}
@@ -296,11 +326,14 @@ function Catalogue() {
           <div className="mb-6 border-t border-edge pt-5">
             <div className="mb-3 flex items-center justify-between">
               <label className="text-xs font-semibold uppercase tracking-wider text-mute">
-                Prix maximum
+                {t("max_price")}
               </label>
 
               <span className="text-sm font-bold text-silver">
-                {prixMax.toLocaleString("fr-FR")} DH
+                {prixMax.toLocaleString(
+                  lang === "ar" ? "ar-MA" : "fr-FR"
+                )}{" "}
+                DH
               </span>
             </div>
 
@@ -323,7 +356,7 @@ function Catalogue() {
           {/* TRI */}
           <div className="border-t border-edge pt-5">
             <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-mute">
-              Trier par prix
+              {t("sort_price")}
             </label>
 
             <select
@@ -331,16 +364,16 @@ function Catalogue() {
               onChange={(e) => setTri(e.target.value)}
               className="w-full rounded-xl border border-edge bg-ink px-3 py-3 text-sm outline-none transition focus:border-neon"
             >
-              <option value="default">Ordre par défaut</option>
-              <option value="croissant">Prix croissant</option>
-              <option value="decroissant">Prix décroissant</option>
+              <option value="default">{t("default_order")}</option>
+              <option value="croissant">{t("price_ascending")}</option>
+              <option value="decroissant">{t("price_descending")}</option>
             </select>
           </div>
 
           {/* NOMBRE DE VOITURES */}
           <div className="mt-6 rounded-xl bg-panel p-4">
             <p className="text-xs text-mute">
-              Véhicules trouvés
+              {t("vehicles_found")}
             </p>
 
             <p className="mt-1 text-2xl font-bold text-silver">
@@ -354,15 +387,15 @@ function Catalogue() {
 
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-mute">
-              Affichage de{" "}
+              {t("displaying")}{" "}
               <span className="font-semibold text-silver">
                 {voituresAffichees.length}
               </span>{" "}
-              voiture(s)
+              {t("cars")}
             </p>
 
             <span className="rounded-full bg-panel px-4 py-2 text-xs text-mute shadow-sm">
-              Collection AuraCar
+              {t("collection")}
             </span>
           </div>
 
@@ -372,7 +405,7 @@ function Catalogue() {
               <div className="h-10 w-10 animate-spin rounded-full border-4 border-edge border-t-neon" />
 
               <p className="mt-4 text-sm text-mute">
-                Chargement des voitures...
+                {t("loading_cars")}
               </p>
             </div>
           )}
@@ -399,6 +432,7 @@ function Catalogue() {
                   >
                     {voituresAffichees.map((voiture) => {
                       const image = getImage(voiture);
+
                       const disponible =
                         voiture.StatutVoiture === "Disponible";
 
@@ -425,89 +459,109 @@ function Catalogue() {
                               />
                             ) : (
                               <div className="flex h-full items-center justify-center text-xs text-mute/70">
-                                Image non disponible
+                                {t("image_unavailable")}
                               </div>
                             )}
 
-                            {/* TYPE EXACT DE LA BASE DE DONNÉES */}
+                            {/* CATÉGORIE */}
                             <span className="absolute left-3 top-3 rounded-full bg-panel/95 px-3 py-1.5 text-[10px] font-semibold text-silver shadow-sm">
                               {getCategorie(voiture)}
                             </span>
 
                             {/* DISPONIBILITÉ */}
                             <span
-                              className={`absolute right-3 top-3 rounded-full px-3 py-1.5 text-[10px] font-semibold ${disponible
-                                ? "bg-emerald-500/15 text-emerald-300"
-                                : "bg-orange-500/15 text-orange-300"
-                                }`}
+                              className={`absolute right-3 top-3 rounded-full px-3 py-1.5 text-[10px] font-semibold ${
+                                disponible
+                                  ? "bg-emerald-500/15 text-emerald-300"
+                                  : "bg-orange-500/15 text-orange-300"
+                              }`}
                             >
                               {disponible
-                                ? "Disponible"
-                                : "Indisponible"}
+                                ? t("available")
+                                : t("unavailable")}
                             </span>
                           </div>
 
                           {/* INFORMATIONS */}
                           <div className="p-4">
-                            <h3 className="truncate text-base font-bold text-silver transition-colors duration-500 group-hover:text-neon"><Link to={`/voitures/${voiture.id}?page=${pageActuelle}`}>{voiture.marque} {voiture.modele}</Link></h3>
+                            <h3 className="truncate text-base font-bold text-silver transition-colors duration-500 group-hover:text-neon">
+                              <Link
+                                to={`/voitures/${voiture.id}?page=${pageActuelle}`}
+                              >
+                                {voiture.marque} {voiture.modele}
+                              </Link>
+                            </h3>
 
                             <p className="mt-1 line-clamp-2 min-h-8 text-xs leading-4 text-mute/70">
                               {voiture.description ||
-                                "Découvrez ce véhicule et profitez de votre voyage."}
+                                t("catalogue_subtitle")}
                             </p>
 
                             {/* CARACTÉRISTIQUES */}
                             <div className="my-4 grid grid-cols-3 border-y border-edge py-3">
                               <div className="text-center">
                                 <Users className="mx-auto h-4 w-4 text-neon" />
+
                                 <p className="mt-1 text-xs font-semibold text-silver">
                                   {voiture.nbPlaces ?? "—"}
                                 </p>
+
                                 <p className="text-[10px] text-mute/70">
-                                  Places
+                                  {t("places")}
                                 </p>
                               </div>
 
                               <div className="border-x border-edge text-center">
                                 <Settings2 className="mx-auto h-4 w-4 text-neon" />
+
                                 <p className="mt-1 text-xs font-semibold text-silver">
                                   {voiture.boiteVitesse || "—"}
                                 </p>
+
                                 <p className="text-[10px] text-mute/70">
-                                  Boîte
+                                  {t("gearbox")}
                                 </p>
                               </div>
 
                               <div className="text-center">
                                 <Fuel className="mx-auto h-4 w-4 text-neon" />
+
                                 <p className="mt-1 text-xs font-semibold text-silver">
                                   {voiture.carburant || "—"}
                                 </p>
+
                                 <p className="text-[10px] text-mute/70">
-                                  Carburant
+                                  {t("fuel")}
                                 </p>
                               </div>
                             </div>
 
-                            {/* PRIX ET BOUTON */}
+                            {/* PRIX */}
                             <div className="flex items-center justify-between gap-2">
                               <div>
                                 <p className="text-xl font-bold text-silver">
                                   {Number(
                                     voiture.prixParJour
-                                  ).toLocaleString("fr-FR")}{" "}
+                                  ).toLocaleString(
+                                    lang === "ar" ? "ar-MA" : "fr-FR"
+                                  )}{" "}
                                   <span className="text-xs font-semibold">
                                     DH
                                   </span>
                                 </p>
 
                                 <p className="text-[10px] text-mute/70">
-                                  Par jour
+                                  {t("per_day_catalogue")}
                                 </p>
                               </div>
+                            </div>
 
-                                                          </div>
-                            <BoutonsReserver voiture={voiture} lien={`/voitures/${voiture.id}?page=${pageActuelle}`} className="mt-4" />
+                            {/* BOUTONS DE RÉSERVATION */}
+                            <BoutonsReserver
+                              voiture={voiture}
+                              lien={`/voitures/${voiture.id}?page=${pageActuelle}`}
+                              className="mt-4"
+                            />
                           </div>
                         </motion.article>
                       );
@@ -520,21 +574,24 @@ function Catalogue() {
                   animate={{ opacity: 1, y: 0 }}
                   className="rounded-2xl bg-panel px-5 py-20 text-center shadow-sm"
                 >
-                  <Car className="mx-auto mb-4 h-10 w-10 text-neon" strokeWidth={1.5} />
+                  <Car
+                    className="mx-auto mb-4 h-10 w-10 text-neon"
+                    strokeWidth={1.5}
+                  />
 
                   <h3 className="text-lg font-bold text-silver">
-                    Aucune voiture trouvée
+                    {t("no_cars")}
                   </h3>
 
                   <p className="mt-2 text-sm text-mute/70">
-                    Essayez de modifier vos critères de recherche.
+                    {t("modify_search")}
                   </p>
 
                   <button
                     onClick={reinitialiserFiltres}
                     className="mt-5 rounded-xl bg-neon px-5 py-3 text-xs font-semibold text-ink transition hover:bg-cyan-300"
                   >
-                    Réinitialiser les filtres
+                    {t("reset_filters")}
                   </button>
                 </motion.div>
               )}
@@ -547,7 +604,7 @@ function Catalogue() {
                     onClick={() => allerPage(pageActuelle - 1)}
                     className="rounded-lg border border-edge bg-panel px-4 py-2 text-sm text-silver transition hover:bg-neon hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
                   >
-                    ←
+                    {direction === "rtl" ? "→" : "←"}
                   </button>
 
                   {Array.from(
@@ -557,10 +614,11 @@ function Catalogue() {
                     <button
                       key={page}
                       onClick={() => allerPage(page)}
-                      className={`h-9 w-9 rounded-lg text-sm font-semibold transition ${pageActuelle === page
-                        ? "bg-neon text-ink"
-                        : "border border-edge bg-panel text-mute hover:border-neon hover:text-neon"
-                        }`}
+                      className={`h-9 w-9 rounded-lg text-sm font-semibold transition ${
+                        pageActuelle === page
+                          ? "bg-neon text-ink"
+                          : "border border-edge bg-panel text-mute hover:border-neon hover:text-neon"
+                      }`}
                     >
                       {page}
                     </button>
@@ -571,7 +629,7 @@ function Catalogue() {
                     onClick={() => allerPage(pageActuelle + 1)}
                     className="rounded-lg border border-edge bg-panel px-4 py-2 text-sm text-silver transition hover:bg-neon hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
                   >
-                    →
+                    {direction === "rtl" ? "←" : "→"}
                   </button>
                 </div>
               )}
