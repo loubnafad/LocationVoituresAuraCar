@@ -17,6 +17,7 @@ class AnnulationController extends Controller
      */
     public function store(Request $request)
     {
+        // Récupérer le client connecté.
         $clientConnecte = Auth::guard('sanctum')->user();
 
         $rules = [
@@ -67,6 +68,7 @@ class AnnulationController extends Controller
                 }
             }
 
+            // Vérifier le statut de la réservation.
             if (
                 in_array(
                     $reservation->statutReservation,
@@ -78,6 +80,7 @@ class AnnulationController extends Controller
                 ], 422);
             }
 
+            // Vérifier si une demande est déjà en attente.
             $demandeExistante = Annulation::where(
                 'id_reservation',
                 $reservation->id
@@ -91,6 +94,7 @@ class AnnulationController extends Controller
                 ], 409);
             }
 
+            // Créer la demande d'annulation.
             $annulation = Annulation::create([
                 'id_reservation' => $reservation->id,
                 'motif' => $validated['motif'] ?? null,
@@ -122,7 +126,7 @@ class AnnulationController extends Controller
     }
 
     /**
-     * Accepter une demande d'annulation et effectuer le calcul du remboursement.
+     * Accepter une demande d'annulation et calculer le remboursement.
      */
     public function accepter(Request $request, $id)
     {
@@ -164,26 +168,21 @@ class AnnulationController extends Controller
                 2
             );
 
-            // Mettre à jour la demande d'annulation.
             $annulation->update([
                 'statutAnnulation' => 'Acceptee',
                 'montantRembourse' => $montantRembourse,
             ]);
 
-            // Annuler la réservation.
             $reservation->update([
                 'statutReservation' => 'Annulee',
             ]);
 
             if ($montantRembourse > 0) {
-
-                // Enregistrer le remboursement.
                 Remboursement::create([
                     'id_annulation' => $annulation->id,
                     'montant' => $montantRembourse,
                 ]);
 
-                // Changer le statut uniquement si le remboursement est total.
                 if ($montantRembourse >= $montantPaye) {
                     foreach ($paiements as $paiement) {
                         $paiement->update([
