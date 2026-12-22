@@ -2,36 +2,52 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\VoitureController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\PaiementController;
 use App\Http\Controllers\AnnulationController;
+use App\Http\Controllers\DashboardController;
 
-// Rôles : visiteur (sans connexion), client, co_admin, admin, convoyeur
-
-// ---------- Routes publiques ----------
+// Routes publiques
 Route::post('/auth/register', [AuthController::class, 'register']);
 Route::post('/auth/login', [AuthController::class, 'login']);
 
 Route::get('/voitures', [VoitureController::class, 'index']);
 Route::get('/voitures/{id}', [VoitureController::class, 'show']);
 
-// ---------- Réservations, paiements et annulations ----------
 Route::post('/reservations', [ReservationController::class, 'store']);
 Route::post('/paiements', [PaiementController::class, 'store']);
 Route::post('/annulations', [AnnulationController::class, 'store']);
 
-// ---------- Routes connectées ----------
+// Routes protégées : utilisateur connecté
 Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/auth/me', [AuthController::class, 'me']);
 
-    // ---------- Admin ----------
+    // Routes réservées à l'administrateur
     Route::middleware('role:admin')->prefix('admin')->group(function () {
 
+        // Tableau de bord
+        Route::get('/dashboard', [
+            DashboardController::class,
+            'index'
+        ]);
+
+        // Gestion des réservations
+        Route::get('/reservations', [
+            ReservationController::class,
+            'adminIndex'
+        ]);
+
         // Gestion des paiements
+        Route::get('/paiements', [
+            PaiementController::class,
+            'adminIndex'
+        ]);
+
         Route::patch('/paiements/{id}/confirmer', [
             PaiementController::class,
             'confirmer'
@@ -43,7 +59,10 @@ Route::middleware('auth:sanctum')->group(function () {
         ]);
 
         // Gestion des annulations
-        Route::get('/annulations', [AnnulationController::class, 'index']);
+        Route::get('/annulations', [
+            AnnulationController::class,
+            'index'
+        ]);
 
         Route::patch('/annulations/{id}/accepter', [
             AnnulationController::class,
