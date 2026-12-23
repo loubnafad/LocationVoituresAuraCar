@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import api from "../../services/api";
 
@@ -32,7 +31,7 @@ export default function Candidatures() {
     } catch (error) {
       alert(
         error.response?.data?.message ||
-        "Erreur lors de la modification du statut."
+          "Erreur lors de la modification du statut."
       );
     }
   };
@@ -42,92 +41,78 @@ export default function Candidatures() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-ink px-4 py-10">
-      <div className="max-w-6xl mx-auto">
+    <div className="min-h-screen bg-edge p-6">
+      <div className="mx-auto max-w-6xl">
+        <h1 className="mb-2 text-3xl font-bold text-silver">
+          Gestion des candidatures
+        </h1>
 
-        <div className="mb-8">
-          <p className="text-neon uppercase tracking-widest text-sm font-semibold mb-2">
-            Espace gestion
-          </p>
-
-          <h1 className="text-3xl font-bold text-silver">
-            Gestion des candidatures
-          </h1>
-
-          <p className="text-mute mt-2">
-            Consultez et gérez les candidatures des futurs convoyeurs.
-          </p>
-        </div>
+        <p className="mb-6 text-mute">
+          Consultez et gérez les candidatures des futurs convoyeurs.
+        </p>
 
         {loading && (
-          <p className="text-neon text-center py-8">
-            Chargement des candidatures...
-          </p>
+          <p className="text-mute">Chargement des candidatures...</p>
         )}
 
-        {erreur && (
-          <p className="text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg p-4">
-            {erreur}
-          </p>
-        )}
+        {erreur && <p className="text-red-300">{erreur}</p>}
 
         {!loading && !erreur && candidatures.length === 0 && (
-          <div className="bg-panel border border-edge rounded-xl p-8 text-center">
-            <p className="text-silver font-semibold">
-              Aucune candidature pour le moment.
-            </p>
-            <p className="text-mute mt-2">
-              Les nouvelles candidatures apparaîtront ici.
-            </p>
+          <div className="rounded-xl bg-panel p-8 text-center shadow">
+            Aucune candidature pour le moment.
           </div>
         )}
 
-        <div className="space-y-5">
+        <div className="space-y-4">
           {candidatures.map((candidature) => {
-            const statut = candidature.statut_candidature;
+            const statut =
+              candidature.statut_candidature ||
+              candidature.statut ||
+              "En_Attente";
 
             return (
               <div
                 key={candidature.id}
-                className="bg-panel border border-edge rounded-xl p-6 shadow-lg"
+                className="rounded-xl bg-panel p-5 shadow"
               >
-                <div className="flex flex-wrap justify-between gap-3">
-                  <h2 className="text-xl font-bold text-silver">
-                    {candidature.utilisateur?.nom ||
-                      candidature.nom ||
-                      `Candidat #${candidature.id_candidat}`}
-                  </h2>
+                <h2 className="text-lg font-bold text-silver">
+                  {candidature.utilisateur?.nom ||
+                    candidature.nom ||
+                    "Candidat"}{" "}
+                  {candidature.utilisateur?.prenom || candidature.prenom || ""}
+                </h2>
 
-                  <span className="text-neon text-sm font-semibold">
-                    {statut || "En_Attente"}
-                  </span>
-                </div>
+                <p className="mt-2 text-sm text-mute">
+                  Statut : <span className="text-silver">{statut}</span>
+                </p>
 
-                <p className="text-mute mt-4">
+                <p className="mt-4 text-mute">
                   Expérience :
-                  <span className="text-silver ml-2">
+                  <span className="ml-2 text-silver">
                     {candidature.experience || "Non renseignée"}
                   </span>
                 </p>
 
                 {candidature.copie_permis && (
-                  <a
-                    href={`http://localhost:8000/storage/${candidature.copie_permis}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-block mt-4 text-neon hover:underline"
-                  >
-                    Consulter le permis
-                  </a>
+                  <div className="mt-4">
+                    <a
+                      href={`http://localhost:8000/storage/${candidature.copie_permis}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-block rounded-lg bg-edge px-4 py-2 text-sm text-silver"
+                    >
+                      Consulter le permis
+                    </a>
+                  </div>
                 )}
 
                 {statut === "En_Attente" && (
-                  <div className="flex flex-wrap gap-3 mt-5">
+                  <div className="mt-5 flex flex-wrap gap-3">
                     <button
                       onClick={() =>
                         changerStatut(candidature.id, "Acceptee")
                       }
-                      className="bg-neon text-ink font-semibold rounded-lg px-5 py-2 hover:bg-cyan-300 transition"
+                      className="rounded-lg bg-neon px-5 py-2 font-semibold text-ink transition hover:bg-cyan-300"
                     >
                       Accepter
                     </button>
@@ -136,7 +121,7 @@ export default function Candidatures() {
                       onClick={() =>
                         changerStatut(candidature.id, "Refusee")
                       }
-                      className="bg-red-600 text-white font-semibold rounded-lg px-5 py-2 hover:bg-red-500 transition"
+                      className="rounded-lg bg-red-600 px-5 py-2 font-semibold text-white transition hover:bg-red-500"
                     >
                       Refuser
                     </button>
@@ -146,7 +131,6 @@ export default function Candidatures() {
             );
           })}
         </div>
-
       </div>
     </div>
   );

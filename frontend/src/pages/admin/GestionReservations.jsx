@@ -1,5 +1,5 @@
-
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import api from "../../services/api";
 
 function formatDate(date) {
@@ -60,6 +60,21 @@ function GestionReservations() {
   useEffect(() => {
     chargerReservations();
   }, []);
+
+  const supprimerReservation = async (id) => {
+    if (!window.confirm(`Supprimer la réservation #${id} ?`)) return;
+
+    try {
+      setErreur("");
+      await api.delete(`/admin/reservations/${id}`);
+      await chargerReservations();
+    } catch (error) {
+      setErreur(
+        error.response?.data?.message ||
+        "Impossible de supprimer la réservation."
+      );
+    }
+  };
 
   const reservationsFiltrees = reservations.filter((reservation) => {
     const client = reservation.client || {};
@@ -138,6 +153,13 @@ function GestionReservations() {
               Consultez toutes les réservations effectuées par les clients.
             </p>
           </div>
+
+          <Link
+            to="/admin/reservations/nouvelle"
+            className="ms-auto px-5 py-3 rounded-xl border border-cyan-400/50 text-cyan-400 font-bold hover:bg-cyan-400/10 transition"
+          >
+            Ajouter une réservation
+          </Link>
 
           <button
             onClick={chargerReservations}
@@ -359,6 +381,12 @@ function GestionReservations() {
                         .filter(Boolean)
                         .join(" - ") || "Non renseignée"}
                     </p>
+                    <button
+                      onClick={() => supprimerReservation(reservation.id)}
+                      className="mt-4 px-4 py-2 rounded-xl border border-red-500/30 text-red-400 text-sm font-semibold hover:bg-red-500/10 transition"
+                    >
+                      Supprimer
+                    </button>
                   </div>
 
                 </div>

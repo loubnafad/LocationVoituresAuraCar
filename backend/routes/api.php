@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -8,7 +7,13 @@ use App\Http\Controllers\VoitureController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\PaiementController;
 use App\Http\Controllers\AnnulationController;
+
+use App\Http\Controllers\ReservationAdminController;
+use App\Http\Controllers\VoitureAdminController;
+use App\Http\Controllers\DashboardAdminController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\CodePromoAdminController;
+
 
 use App\Http\Controllers\CandidatureController;
 use App\Http\Controllers\LivraisonController;
@@ -67,9 +72,30 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('/annulations/{id}/accepter', [AnnulationController::class, 'accepter']);
         Route::patch('/annulations/{id}/refuser', [AnnulationController::class, 'refuser']);
 
-        // Codes promo
-        Route::post('/codes-promo', [CodePromoController::class, 'store']);
-        Route::delete('/codes-promo/{codePromo}', [CodePromoController::class, 'destroy']);
+
+        // Codes promo (liste, génération, activer/désactiver, suppression)
+        Route::get('/codes-promo', [CodePromoAdminController::class, 'index']);
+        Route::get('/codes-promo/clients', [CodePromoAdminController::class, 'clients']);
+        Route::post('/codes-promo', [CodePromoAdminController::class, 'store']);
+        Route::put('/codes-promo/{code}', [CodePromoAdminController::class, 'update']);
+        Route::delete('/codes-promo/{code}', [CodePromoAdminController::class, 'destroy']);
+
+        // Tableau de bord (statistiques)
+        Route::get('/stats', [DashboardAdminController::class, 'stats']);
+
+        // Réservations (consulter, ajouter, supprimer)
+        Route::post('/reservations', [ReservationAdminController::class, 'store']);
+        Route::delete('/reservations/{id}', [ReservationAdminController::class, 'destroy']);
+
+        // Voitures (consulter, ajouter, modifier, supprimer + photos)
+        Route::get('/voitures', [VoitureAdminController::class, 'index']);
+        Route::post('/voitures', [VoitureAdminController::class, 'store']);
+        Route::put('/voitures/{id}', [VoitureAdminController::class, 'update']);   // envoyé en POST + _method=PUT (fichiers)
+        Route::delete('/voitures/{id}', [VoitureAdminController::class, 'destroy']);
+        Route::delete('/voitures/{id}/images/{imageId}', [VoitureAdminController::class, 'destroyImage']);
+        Route::put('/voitures/{id}/images/{imageId}/principale', [VoitureAdminController::class, 'principale']);
+
+
     });
 
     // ---------- Admin et co-admin ----------
@@ -102,4 +128,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/livraisons/{id}', [LivraisonController::class, 'show']);
         Route::put('/livraisons/{id}/statut', [LivraisonController::class, 'updateStatus']);
     });
+
+
+
 });

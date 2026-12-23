@@ -1,0 +1,12 @@
+/* Barre de défilement du menu admin : fine, turquoise, arrondie */
+.admin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(34, 211, 238, 0.35) transparent;
+}
+.admin-scroll::-webkit-scrollbar { width: 6px; }
+.admin-scroll::-webkit-scrollbar-track { background: transparent; }
+.admin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(34, 211, 238, 0.3);
+  border-radius: 999px;
+}
+.admin-scroll::-webkit-scrollbar-thumb:hover { background: rgba(34, 211, 238, 0.6); }

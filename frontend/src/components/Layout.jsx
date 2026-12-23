@@ -392,17 +392,11 @@ export default function Layout() {
           </div>
 
           <div>
-            <p className="mb-2 font-semibold text-silver">
-              {t("foot_contact")}
-            </p>
 
-            <p dir="ltr" className="text-start">
-              contact@auracar.ma
-            </p>
+            <p className="mb-2 font-semibold text-silver">{t("foot_contact")}</p>
+            <p dir="ltr" className="text-start">contact@auracar.ma</p>
+            <p dir="ltr" className="text-start">+212 7 50 42 65 40</p>
 
-            <p dir="ltr" className="text-start">
-              +212 6 00 00 00 00
-            </p>
           </div>
         </div>
 

@@ -1,3 +1,11 @@
+import { Link } from "react-router-dom";
+
+export default function Espace() {
+  return (
+    <main className="min-h-screen bg-[#f8f6f1] px-4 py-10 md:px-8">
+      <div className="mx-auto max-w-6xl">
+        <h1 className="text-3xl font-bold text-[#172b4d]">Mon espace</h1>
+
 
         {/* Fidélité et codes promo */}
         <section className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -47,3 +55,8 @@
           </div>
 
         </section>
+
+      </div>
+    </main>
+  );
+}

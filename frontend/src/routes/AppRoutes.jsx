@@ -1,8 +1,9 @@
-
 import { Routes, Route } from "react-router-dom";
 
 import Layout from "../components/Layout";
 import ProtectedRoute from "../components/ProtectedRoute";
+import Candidature from "../pages/Candidature";
+import Reservation from "../pages/Reservation";
 
 // Pages publiques
 import Accueil from "../pages/Accueil";
@@ -10,20 +11,30 @@ import Catalogue from "../pages/Catalogue";
 import Connexion from "../pages/Connexion";
 import Inscription from "../pages/Inscription";
 import NonAutorise from "../pages/NonAutorise";
-import VoitureDetail from "../pages/VoitureDetail";
-import Candidature from "../pages/Candidature";
-import Reservation from "../pages/Reservation";
 
 // Pages Admin
 import AdminDashboard from "../pages/admin/Dashboard";
 import GestionVoitures from "../pages/admin/GestionVoitures";
-import CodesPromo from "../pages/admin/CodesPromo";
-import AdminAnnulations from "../pages/admin/AdminAnnulations";
-import GestionReservations from "../pages/admin/GestionReservations";
-import GestionPaiements from "../pages/admin/GestionPaiements";
+
 
 // Pages Client
 import ClientEspace from "../pages/client/Espace";
+import ConvoyeurEspace from "../pages/convoyeur/Espace";
+import CoAdminEspace from "../pages/co_admin/Espace";
+import VoitureDetail from "../pages/VoitureDetail";
+import AdminLayout from "../components/admin/AdminLayout";
+import SectionAdmin from "../pages/admin/SectionAdmin";
+import GestionReservations from "../pages/admin/GestionReservations";
+import ReservationForm from "../pages/admin/ReservationForm";
+import GestionCodesPromo from "../pages/admin/GestionCodesPromo";
+import GestionPaiements from "../pages/admin/GestionPaiements";
+import AdminAnnulations from "../pages/admin/AdminAnnulations";
+
+// Importer Register seulement après avoir créé ce fichier
+// import Register from "../pages/Register";
+
+import Candidatures from "../pages/co_admin/Candidatures";
+import Livraisons from "../pages/co_admin/Livraisons";
 import Fidelite from "../pages/client/Fidelite";
 import CodesPromoClient from "../pages/client/CodesPromo";
 import ClientReservations from "../pages/client/Reservations";
@@ -31,14 +42,10 @@ import Paiements from "../pages/client/Paiements";
 import Profil from "../pages/client/Profil";
 
 // Pages Convoyeur
-import ConvoyeurEspace from "../pages/convoyeur/Espace";
+
 import ConvoyeurLivraisons from "../pages/convoyeur/Livraisons";
 
 // Pages Co-admin
-import CoAdminEspace from "../pages/co_admin/Espace";
-import Candidatures from "../pages/co_admin/Candidatures";
-import Livraisons from "../pages/co_admin/Livraisons";
-
 export default function AppRoutes() {
   return (
     <Routes>
@@ -53,17 +60,6 @@ export default function AppRoutes() {
         <Route path="/candidature" element={<Candidature />} />
         <Route path="/reservation/:id" element={<Reservation />} />
 
-        {/* Espace Admin */}
-        <Route element={<ProtectedRoute roles={["admin"]} />}>
-          <Route path="/admin" element={<AdminDashboard />} />
-          <Route path="/admin/voitures" element={<GestionVoitures />} />
-          <Route path="/admin/candidatures" element={<Candidatures />} />
-          <Route path="/admin/livraisons" element={<Livraisons />} />
-          <Route path="/admin/codes-promo" element={<CodesPromo />} />
-          <Route path="/admin/annulations" element={<AdminAnnulations />} />
-          <Route path="/admin/reservations" element={<GestionReservations />} />
-          <Route path="/admin/paiements" element={<GestionPaiements />} />
-        </Route>
 
         {/* Espace Client */}
         <Route element={<ProtectedRoute roles={["client"]} />}>
@@ -88,6 +84,26 @@ export default function AppRoutes() {
           <Route path="/co-admin/livraisons" element={<Livraisons />} />
         </Route>
       </Route>
+
+      {/* Espace Admin : menu latéral (AdminLayout) + pages */}
+      <Route element={<ProtectedRoute roles={["admin"]} />}>
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<AdminDashboard />} />
+          <Route path="voitures" element={<GestionVoitures />} />
+          <Route path="reservations" element={<GestionReservations />} />
+          <Route path="reservations/nouvelle" element={<ReservationForm />} />
+          <Route path="paiements" element={<GestionPaiements />} />
+          <Route path="annulations" element={<AdminAnnulations />} />
+          <Route path="livraisons" element={<Livraisons />} />
+          <Route path="demandes" element={<SectionAdmin cle="demandes" />} />
+          <Route path="codes-promo" element={<GestionCodesPromo />} />
+          <Route path="candidatures" element={<Candidatures />} />
+          <Route path="convoyeurs" element={<SectionAdmin cle="convoyeurs" />} />
+          <Route path="clients" element={<SectionAdmin cle="clients" />} />
+          <Route path="co-admin" element={<SectionAdmin cle="coadmin" />} />
+        </Route>
+      </Route>
+
     </Routes>
   );
 }
