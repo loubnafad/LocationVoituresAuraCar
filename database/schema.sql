@@ -71,13 +71,20 @@ CREATE TABLE reservation (
     id INT AUTO_INCREMENT PRIMARY KEY,
     id_client INT NOT NULL,
     id_traite_par INT NULL,
+    role_traite_par ENUM('admin', 'co_admin') NULL,
+    dateCreation DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    dateTraitement DATETIME NULL,
     id_voiture INT NOT NULL,
     codePromo VARCHAR(50) NULL,
     dateDebut DATE NOT NULL,
     dateFin DATE NOT NULL,
     montantTotal DECIMAL(10,2) NOT NULL CHECK (montantTotal >= 0),
-    statutReservation ENUM('En_Attente','Confirmee','Refusee','Annulee')
-        NOT NULL DEFAULT 'En_Attente',
+    statutReservation ENUM(
+        'En_Attente',
+        'Confirmee',
+        'Refusee',
+        'Annulee'
+    ) NOT NULL DEFAULT 'En_Attente',
     montantAcompte DECIMAL(10,2) NOT NULL DEFAULT 0
         CHECK (montantAcompte >= 0),
     montantRestant DECIMAL(10,2) NOT NULL DEFAULT 0
@@ -110,24 +117,46 @@ CREATE TABLE notification (
 CREATE TABLE paiement (
     id INT AUTO_INCREMENT PRIMARY KEY,
     id_reservation INT NOT NULL,
+    id_demande_par INT NOT NULL,
+    role_demande_par ENUM('client', 'visiteur') NOT NULL,
     montant DECIMAL(10,2) NOT NULL CHECK (montant >= 0),
     datePaiement DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    modePaiement ENUM('par carte','par especes') NOT NULL,
+    modePaiement ENUM('par carte', 'par especes') NOT NULL,
     referenceCMI VARCHAR(100),
-    statutPaiement ENUM('En_Attente','Accepte','Refuse','Rembourse')
-        NOT NULL DEFAULT 'En_Attente',
+    statutPaiement ENUM(
+        'En_Attente',
+        'Accepte',
+        'Refuse',
+        'Rembourse'
+    ) NOT NULL DEFAULT 'En_Attente',
+    id_traite_par INT NULL,
+    role_traite_par ENUM('admin', 'co_admin') NULL,
+    dateTraitement DATETIME NULL,
+    motifRefus VARCHAR(500) NULL,
+    FOREIGN KEY (id_demande_par) REFERENCES utilisateur(id),
+    FOREIGN KEY (id_traite_par) REFERENCES utilisateur(id),
     FOREIGN KEY (id_reservation) REFERENCES reservation(id)
 );
 
 CREATE TABLE annulation (
     id INT AUTO_INCREMENT PRIMARY KEY,
     id_reservation INT NOT NULL,
+    id_demande_par INT NOT NULL,
+    role_demande_par ENUM('client', 'visiteur') NOT NULL,
     dateAnnulation DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     montantRembourse DECIMAL(10,2) NOT NULL DEFAULT 0
         CHECK (montantRembourse >= 0),
     motif TEXT NULL,
-    statutAnnulation ENUM('En_Attente','Acceptee','Refusee')
-        NOT NULL DEFAULT 'En_Attente',
+    statutAnnulation ENUM(
+        'En_Attente',
+        'Acceptee',
+        'Refusee'
+    ) NOT NULL DEFAULT 'En_Attente',
+    id_traite_par INT NULL,
+    role_traite_par ENUM('admin', 'co_admin') NULL,
+    dateTraitement DATETIME NULL,
+    FOREIGN KEY (id_demande_par) REFERENCES utilisateur(id),
+    FOREIGN KEY (id_traite_par) REFERENCES utilisateur(id),
     FOREIGN KEY (id_reservation) REFERENCES reservation(id)
 );
 
@@ -137,13 +166,23 @@ CREATE TABLE remboursement (
     montant DECIMAL(10,2) NOT NULL CHECK (montant >= 0),
     dateRemboursement DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     referenceCMI VARCHAR(100),
+    statutRemboursement ENUM(
+        'En_Attente',
+        'Effectue',
+        'Refuse'
+    ) NOT NULL DEFAULT 'En_Attente',
+    id_traite_par INT NULL,
+    role_traite_par ENUM('admin', 'co_admin') NULL,
+    dateTraitement DATETIME NULL,
+    motifRefus VARCHAR(500) NULL,
+    FOREIGN KEY (id_traite_par) REFERENCES utilisateur(id),
     FOREIGN KEY (id_annulation) REFERENCES annulation(id)
 );
 
 CREATE TABLE service_supplementaire (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nom VARCHAR(100) NOT NULL,
-    description TEXT,
+    description TEXT NULL,
     prix DECIMAL(10,2) NOT NULL CHECK (prix >= 0)
 );
 
@@ -156,8 +195,11 @@ CREATE TABLE reservation_service (
     sousTotal DECIMAL(10,2)
         GENERATED ALWAYS AS (quantite * prixUnitaire) STORED,
     UNIQUE (id_reservation, id_service_sup),
-    FOREIGN KEY (id_reservation) REFERENCES reservation(id) ON DELETE CASCADE,
-    FOREIGN KEY (id_service_sup) REFERENCES service_supplementaire(id)
+    FOREIGN KEY (id_reservation)
+        REFERENCES reservation(id)
+        ON DELETE CASCADE,
+    FOREIGN KEY (id_service_sup)
+        REFERENCES service_supplementaire(id)
 );
 
 CREATE TABLE lieu_livraison (

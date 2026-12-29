@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Paiement;
+use App\Models\Reservation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use App\Models\Reservation;
-use App\Models\Paiement;
 
 class PaiementController extends Controller
 {
@@ -28,33 +28,24 @@ class PaiementController extends Controller
 
         if ($clientConnecte && $clientConnecte->role !== 'client') {
             return response()->json([
-                'message' => 'Seuls les clients peuvent effectuer un paiement avec leur compte.'
+                'message' => 'Seuls les clients peuvent payer avec leur compte.',
             ], 403);
         }
 
-        $resultat = DB::transaction(function () use (
-            $validated,
-            $clientConnecte
-        ) {
-            $reservation = Reservation::where(
-                'id',
-                $validated['id_reservation']
-            )
+        $resultat = DB::transaction(function () use ($validated, $clientConnecte) {
+            $reservation = Reservation::whereKey($validated['id_reservation'])
                 ->lockForUpdate()
                 ->first();
 
             if (!$reservation) {
-                return [
-                    'error' => 'Réservation introuvable.',
-                    'status' => 404
-                ];
+                return ['error' => 'Réservation introuvable.', 'status' => 404];
             }
 
             if ($clientConnecte) {
-                if ($reservation->id_client != $clientConnecte->id) {
+                if ((int) $reservation->id_client !== (int) $clientConnecte->id) {
                     return [
                         'error' => 'Vous ne pouvez pas payer cette réservation.',
-                        'status' => 403
+                        'status' => 403,
                     ];
                 }
             } else {
@@ -68,7 +59,7 @@ class PaiementController extends Controller
                 ) {
                     return [
                         'error' => 'Email ou code de réservation incorrect.',
-                        'status' => 403
+                        'status' => 403,
                     ];
                 }
             }
@@ -76,14 +67,14 @@ class PaiementController extends Controller
             if ($reservation->statutReservation !== 'En_Attente') {
                 return [
                     'error' => 'Cette réservation ne peut pas être payée.',
-                    'status' => 409
+                    'status' => 409,
                 ];
             }
 
-            if ($reservation->montantAcompte > 0) {
+            if ((float) $reservation->montantAcompte > 0) {
                 return [
                     'error' => 'Un acompte a déjà été accepté pour cette réservation.',
-                    'status' => 409
+                    'status' => 409,
                 ];
             }
 
@@ -97,7 +88,7 @@ class PaiementController extends Controller
             if ($demandeEnAttente) {
                 return [
                     'error' => 'Une demande de paiement est déjà en attente.',
-                    'status' => 409
+                    'status' => 409,
                 ];
             }
 
@@ -111,14 +102,11 @@ class PaiementController extends Controller
             if ($paiementAccepte) {
                 return [
                     'error' => 'Un paiement a déjà été accepté.',
-                    'status' => 409
+                    'status' => 409,
                 ];
             }
 
-            $montantAcompte = round(
-                $reservation->montantTotal * 0.50,
-                2
-            );
+            $montantAcompte = round((float) $reservation->montantTotal * 0.50, 2);
 
             $paiement = Paiement::create([
                 'id_reservation' => $reservation->id,
@@ -126,21 +114,21 @@ class PaiementController extends Controller
                 'modePaiement' => $validated['modePaiement'],
                 'referenceCMI' => null,
                 'statutPaiement' => 'En_Attente',
+                'id_demande_par' => $reservation->id_client,
+                'role_demande_par' => $clientConnecte?->role ?? 'visiteur',
             ]);
 
-            return [
-                'paiement' => $paiement
-            ];
+            return ['paiement' => $paiement];
         });
 
         if (isset($resultat['error'])) {
             return response()->json([
-                'message' => $resultat['error']
+                'message' => $resultat['error'],
             ], $resultat['status']);
         }
 
         return response()->json([
-            'message' => 'Demande de paiement enregistrée. En attente de validation par l administrateur.',
+            'message' => 'Demande de paiement enregistrée, en attente de validation par l’administration.',
             'paiement' => $resultat['paiement'],
         ], 201);
     }
@@ -148,29 +136,24 @@ class PaiementController extends Controller
     public function confirmer($id)
     {
         $resultat = DB::transaction(function () use ($id) {
+            $acteur = Auth::guard('sanctum')->user();
 
-            $paiement = Paiement::where('id', $id)
+            $paiement = Paiement::whereKey($id)
                 ->lockForUpdate()
                 ->first();
 
             if (!$paiement) {
-                return [
-                    'error' => 'Paiement introuvable.',
-                    'status' => 404
-                ];
+                return ['error' => 'Paiement introuvable.', 'status' => 404];
             }
 
             if ($paiement->statutPaiement !== 'En_Attente') {
                 return [
                     'error' => 'Ce paiement a déjà été traité.',
-                    'status' => 409
+                    'status' => 409,
                 ];
             }
 
-            $reservation = Reservation::where(
-                'id',
-                $paiement->id_reservation
-            )
+            $reservation = Reservation::whereKey($paiement->id_reservation)
                 ->lockForUpdate()
                 ->first();
 
@@ -180,33 +163,38 @@ class PaiementController extends Controller
             ) {
                 return [
                     'error' => 'Cette réservation ne peut pas être confirmée.',
-                    'status' => 409
+                    'status' => 409,
                 ];
             }
 
             $paiement->update([
                 'statutPaiement' => 'Accepte',
+                'id_traite_par' => $acteur?->id,
+                'role_traite_par' => $acteur?->role,
+                'dateTraitement' => now(),
             ]);
 
             $reservation->update([
                 'montantAcompte' => $paiement->montant,
                 'montantRestant' => max(
                     0,
-                    $reservation->montantTotal - $paiement->montant
+                    (float) $reservation->montantTotal - (float) $paiement->montant
                 ),
                 'statutReservation' => 'Confirmee',
-                'id_traite_par' => Auth::guard('sanctum')->id(),
+                'id_traite_par' => $acteur?->id,
+                'role_traite_par' => $acteur?->role,
+                'dateTraitement' => now(),
             ]);
 
             return [
                 'paiement' => $paiement->fresh(),
-                'reservation' => $reservation->fresh()
+                'reservation' => $reservation->fresh(),
             ];
         });
 
         if (isset($resultat['error'])) {
             return response()->json([
-                'message' => $resultat['error']
+                'message' => $resultat['error'],
             ], $resultat['status']);
         }
 
@@ -214,64 +202,157 @@ class PaiementController extends Controller
             'message' => 'Paiement accepté et réservation confirmée.',
             'paiement' => $resultat['paiement'],
             'reservation' => $resultat['reservation'],
-        ], 200);
+        ]);
     }
 
-    public function refuser($id)
+    public function refuser(Request $request, $id)
     {
-        $resultat = DB::transaction(function () use ($id) {
+        $validated = $request->validate([
+            'motif' => 'required|string|max:500',
+        ]);
 
-            $paiement = Paiement::where('id', $id)
+        $resultat = DB::transaction(function () use ($id, $validated) {
+            $acteur = Auth::guard('sanctum')->user();
+
+            $paiement = Paiement::whereKey($id)
                 ->lockForUpdate()
                 ->first();
 
             if (!$paiement) {
-                return [
-                    'error' => 'Paiement introuvable.',
-                    'status' => 404
-                ];
+                return ['error' => 'Paiement introuvable.', 'status' => 404];
             }
 
             if ($paiement->statutPaiement !== 'En_Attente') {
                 return [
                     'error' => 'Ce paiement a déjà été traité.',
-                    'status' => 409
+                    'status' => 409,
                 ];
             }
 
             $paiement->update([
                 'statutPaiement' => 'Refuse',
+                'id_traite_par' => $acteur?->id,
+                'role_traite_par' => $acteur?->role,
+                'dateTraitement' => now(),
+                'motifRefus' => $validated['motif'],
             ]);
 
-            return [
-                'paiement' => $paiement->fresh()
-            ];
+            return ['paiement' => $paiement->fresh()];
         });
 
         if (isset($resultat['error'])) {
             return response()->json([
-                'message' => $resultat['error']
+                'message' => $resultat['error'],
             ], $resultat['status']);
         }
 
         return response()->json([
             'message' => 'Paiement refusé. La réservation reste en attente.',
             'paiement' => $resultat['paiement'],
-        ], 200);
+        ]);
     }
 
     public function adminIndex()
     {
         $paiements = Paiement::with([
             'reservation.client',
-            'reservation.voiture'
+            'reservation.voiture',
+            'traitePar:id,nom,prenom,role',
         ])
             ->orderByDesc('id')
             ->get();
 
         return response()->json([
             'message' => 'Liste de tous les paiements.',
-            'paiements' => $paiements
-        ], 200);
+            'paiements' => $paiements,
+        ]);
+    }
+
+    public function confirmerRemboursement($id)
+    {
+        return DB::transaction(function () use ($id) {
+            $acteur = Auth::guard('sanctum')->user();
+
+            $remboursement = \App\Models\Remboursement::whereKey($id)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$remboursement) {
+                return response()->json([
+                    'message' => 'Remboursement introuvable.',
+                ], 404);
+            }
+
+            if ($remboursement->statutRemboursement !== 'En_Attente') {
+                return response()->json([
+                    'message' => 'Ce remboursement a déjà été traité.',
+                ], 409);
+            }
+
+            $remboursement->update([
+                'statutRemboursement' => 'Effectue',
+                'id_traite_par' => $acteur?->id,
+                'role_traite_par' => $acteur?->role,
+                'dateTraitement' => now(),
+            ]);
+
+            $annulation = $remboursement->annulation;
+            $reservation = $annulation?->reservation;
+
+            if (
+                $reservation &&
+                (float) $remboursement->montant >=
+                    (float) $reservation->montantAcompte
+            ) {
+                Paiement::where('id_reservation', $reservation->id)
+                    ->where('statutPaiement', 'Accepte')
+                    ->update(['statutPaiement' => 'Rembourse']);
+            }
+
+            return response()->json([
+                'message' => 'Remboursement marqué comme effectué.',
+                'remboursement' => $remboursement->fresh(),
+            ]);
+        });
+    }
+
+    public function refuserRemboursement(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'motif' => 'required|string|max:500',
+        ]);
+
+        return DB::transaction(function () use ($id, $validated) {
+            $acteur = Auth::guard('sanctum')->user();
+
+            $remboursement = \App\Models\Remboursement::whereKey($id)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$remboursement) {
+                return response()->json([
+                    'message' => 'Remboursement introuvable.',
+                ], 404);
+            }
+
+            if ($remboursement->statutRemboursement !== 'En_Attente') {
+                return response()->json([
+                    'message' => 'Ce remboursement a déjà été traité.',
+                ], 409);
+            }
+
+            $remboursement->update([
+                'statutRemboursement' => 'Refuse',
+                'id_traite_par' => $acteur?->id,
+                'role_traite_par' => $acteur?->role,
+                'dateTraitement' => now(),
+                'motifRefus' => $validated['motif'],
+            ]);
+
+            return response()->json([
+                'message' => 'Remboursement refusé.',
+                'remboursement' => $remboursement->fresh(),
+            ]);
+        });
     }
 }

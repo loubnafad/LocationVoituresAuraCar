@@ -13,6 +13,9 @@ class Reservation extends Model
     protected $fillable = [
         'id_client',
         'id_traite_par',
+        'role_traite_par',
+        'dateCreation',
+        'dateTraitement',
         'id_voiture',
         'codePromo',
         'dateDebut',
@@ -25,29 +28,40 @@ class Reservation extends Model
         'villeLivraison',
         'adresseLivraison',
         'dateLivraison',
-    ];    
+    ];
 
-    // Une réservation appartient à un client
     public function client()
     {
         return $this->belongsTo(User::class, 'id_client');
     }
 
-    // Une réservation concerne une voiture
     public function voiture()
     {
         return $this->belongsTo(Voiture::class, 'id_voiture');
     }
 
-    // Une réservation possède une livraison
     public function livraison()
     {
         return $this->hasOne(Livraison::class, 'id_reservation');
     }
 
-    // Une réservation peut avoir plusieurs paiements
     public function paiements()
     {
         return $this->hasMany(Paiement::class, 'id_reservation');
+    }
+
+    public function services()
+    {
+        return $this->belongsToMany(
+            ServiceSupplementaire::class,
+            'reservation_service',
+            'id_reservation',
+            'id_service_sup'
+        )->withPivot(['quantite', 'prixUnitaire', 'sousTotal']);
+    }
+
+    public function traitePar()
+    {
+        return $this->belongsTo(User::class, 'id_traite_par');
     }
 }
