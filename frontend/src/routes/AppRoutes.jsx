@@ -1,5 +1,4 @@
-
-import { Routes, Route } from "react-router-dom";
+import { Route, Routes } from "react-router-dom";
 
 import Layout from "../components/Layout";
 import ProtectedRoute from "../components/ProtectedRoute";
@@ -36,14 +35,33 @@ export default function AppRoutes() {
         <Route path="/voitures/:id" element={<VoitureDetail />} />
         <Route path="/reservation/:id" element={<Reservation />} />
 
+        {/* Admin uniquement */}
         <Route element={<ProtectedRoute roles={["admin"]} />}>
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/admin/voitures" element={<GestionVoitures />} />
-          <Route path="/admin/annulations" element={<AdminAnnulations />} />
-          <Route path="/admin/reservations" element={<GestionReservations />} />
-          <Route path="/admin/paiements" element={<GestionPaiements />} />
         </Route>
 
+        {/* Admin et co-admin : ta tâche de gestion */}
+        <Route
+          element={
+            <ProtectedRoute roles={["admin", "co_admin"]} />
+          }
+        >
+          <Route
+            path="/admin/annulations"
+            element={<AdminAnnulations />}
+          />
+          <Route
+            path="/admin/reservations"
+            element={<GestionReservations />}
+          />
+          <Route
+            path="/admin/paiements"
+            element={<GestionPaiements />}
+          />
+        </Route>
+
+        {/* Client */}
         <Route element={<ProtectedRoute roles={["client"]} />}>
           <Route path="/client" element={<ClientEspace />} />
           <Route
@@ -54,11 +72,17 @@ export default function AppRoutes() {
           <Route path="/client/profil" element={<Profil />} />
         </Route>
 
+        {/* Convoyeur */}
         <Route element={<ProtectedRoute roles={["convoyeur"]} />}>
           <Route path="/convoyeur" element={<ConvoyeurEspace />} />
         </Route>
 
-        <Route element={<ProtectedRoute roles={["co_admin", "admin"]} />}>
+        {/* Accueil co-admin */}
+        <Route
+          element={
+            <ProtectedRoute roles={["co_admin", "admin"]} />
+          }
+        >
           <Route path="/co-admin" element={<CoAdminEspace />} />
         </Route>
       </Route>

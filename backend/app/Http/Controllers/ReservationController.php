@@ -13,18 +13,26 @@ use Illuminate\Support\Str;
 
 class ReservationController extends Controller
 {
+    /**
+     * Créer une demande de réservation.
+     */
     public function store(Request $request)
     {
         $clientConnecte = Auth::guard('sanctum')->user();
 
         $rules = [
-            'id_voiture' => 'required|integer',
+            'id_voiture' => 'required|integer|exists:voiture,id',
             'dateDebut' => 'required|date|after_or_equal:today',
             'dateFin' => 'required|date|after:dateDebut',
             'villeLivraison' => 'required|string|max:100',
             'adresseLivraison' => 'required|string|max:255',
             'services' => 'sometimes|array',
-            'services.*.id' => 'required|integer|exists:service_supplementaire,id',
+            'services.*.id' => [
+                'required',
+                'integer',
+                'distinct',
+                'exists:service_supplementaire,id',
+            ],
             'services.*.quantite' => 'sometimes|integer|min:1|max:20',
         ];
 
@@ -39,7 +47,7 @@ class ReservationController extends Controller
 
         if ($clientConnecte && $clientConnecte->role !== 'client') {
             return response()->json([
-                'message' => 'Seuls les clients peuvent effectuer une réservation avec leur compte.',
+                'message' => 'Seuls les clients peuvent réserver avec leur compte.',
             ], 403);
         }
 
@@ -66,29 +74,49 @@ class ReservationController extends Controller
         $nombreJours = Carbon::parse($validated['dateDebut'])
             ->diffInDays(Carbon::parse($validated['dateFin']));
 
-        $montantInitial = round(
+        $montantLocation = round(
             $nombreJours * (float) $voiture->prixParJour,
             2
         );
 
-        $services = collect($validated['services'] ?? []);
+        $servicesDemandes = collect($validated['services'] ?? []);
 
-        $servicesTarifes = $services->isEmpty()
+        $servicesTarifes = $servicesDemandes->isEmpty()
             ? collect()
             : DB::table('service_supplementaire')
-                ->whereIn('id', $services->pluck('id'))
+                ->whereIn('id', $servicesDemandes->pluck('id'))
                 ->get()
                 ->keyBy('id');
 
+        // Ne pas accepter un service GPS envoyé manuellement par le client.
+        foreach ($servicesDemandes as $serviceDemande) {
+            $serviceTarife = $servicesTarifes->get($serviceDemande['id']);
+
+            if (!$serviceTarife) {
+                return response()->json([
+                    'message' => 'Un service sélectionné est introuvable.',
+                ], 422);
+            }
+
+            if (mb_strtolower(trim($serviceTarife->nom)) === 'gps') {
+                return response()->json([
+                    'message' => 'Le service GPS n’est pas disponible.',
+                ], 422);
+            }
+        }
+
         $montantServices = round(
-            $services->sum(function ($service) use ($servicesTarifes) {
-                return (float) ($servicesTarifes[$service['id']]->prix ?? 0)
-                    * (int) ($service['quantite'] ?? 1);
+            $servicesDemandes->sum(function ($serviceDemande) use ($servicesTarifes) {
+                $serviceTarife = $servicesTarifes->get($serviceDemande['id']);
+                $quantite = (int) ($serviceDemande['quantite'] ?? 1);
+
+                return (float) $serviceTarife->prix * $quantite;
             }),
             2
         );
 
-        $montantInitial += $montantServices;
+        $montantInitial = round($montantLocation + $montantServices, 2);
+
         $tauxReduction = $clientConnecte ? 0.05 : 0;
 
         $montantReduction = round(
@@ -108,7 +136,7 @@ class ReservationController extends Controller
 
             if ($clientExistant && $clientExistant->role !== 'visiteur') {
                 return response()->json([
-                    'message' => 'Cette adresse email possède déjà un compte. Veuillez vous connecter.',
+                    'message' => 'Cette adresse e-mail possède déjà un compte. Veuillez vous connecter.',
                 ], 409);
             }
         }
@@ -117,7 +145,7 @@ class ReservationController extends Controller
             $validated,
             $clientConnecte,
             $montantTotal,
-            $services,
+            $servicesDemandes,
             $servicesTarifes
         ) {
             if ($clientConnecte) {
@@ -158,14 +186,15 @@ class ReservationController extends Controller
                 'dateLivraison' => $validated['dateDebut'],
             ]);
 
-            foreach ($services as $service) {
-                $prix = (float) $servicesTarifes[$service['id']]->prix;
+            foreach ($servicesDemandes as $serviceDemande) {
+                $serviceTarife = $servicesTarifes->get($serviceDemande['id']);
+                $quantite = (int) ($serviceDemande['quantite'] ?? 1);
 
                 DB::table('reservation_service')->insert([
                     'id_reservation' => $reservation->id,
-                    'id_service_sup' => $service['id'],
-                    'quantite' => $service['quantite'] ?? 1,
-                    'prixUnitaire' => $prix,
+                    'id_service_sup' => $serviceDemande['id'],
+                    'quantite' => $quantite,
+                    'prixUnitaire' => (float) $serviceTarife->prix,
                 ]);
             }
 
@@ -173,7 +202,7 @@ class ReservationController extends Controller
         });
 
         return response()->json([
-            'message' => 'Demande de réservation enregistrée. Veuillez payer votre acompte de 50 %.',
+            'message' => 'Demande enregistrée. Veuillez payer l’acompte de 50 %.',
             'reservation' => $reservation,
             'montantInitial' => $montantInitial,
             'tauxReduction' => $tauxReduction * 100,
@@ -183,16 +212,23 @@ class ReservationController extends Controller
         ], 201);
     }
 
+    /**
+     * Lister les services supplémentaires proposés, sauf le GPS.
+     */
     public function servicesDisponibles()
     {
         $services = DB::table('service_supplementaire')
             ->select('id', 'nom', 'description', 'prix')
+            ->whereRaw('LOWER(TRIM(nom)) <> ?', ['gps'])
             ->orderBy('nom')
             ->get();
 
         return response()->json($services);
     }
 
+    /**
+     * Afficher les réservations du client connecté.
+     */
     public function index()
     {
         $client = Auth::guard('sanctum')->user();
@@ -207,6 +243,7 @@ class ReservationController extends Controller
             'voiture',
             'paiements',
             'services',
+            'annulation.remboursement',
         ])
             ->where('id_client', $client->id)
             ->orderByDesc('id')
@@ -218,6 +255,9 @@ class ReservationController extends Controller
         ]);
     }
 
+    /**
+     * Afficher toutes les réservations pour l’administration.
+     */
     public function adminIndex()
     {
         $reservations = Reservation::with([
@@ -236,6 +276,9 @@ class ReservationController extends Controller
         ]);
     }
 
+    /**
+     * Modifier une réservation en attente.
+     */
     public function updateAdmin(Request $request, $id)
     {
         $validated = $request->validate([
@@ -313,9 +356,11 @@ class ReservationController extends Controller
                 )
                 ->value('total');
 
-            $montantAvantReduction =
+            $montantAvantReduction = round(
                 ($nombreJours * (float) $voiture->prixParJour)
-                + (float) $montantServices;
+                + (float) $montantServices,
+                2
+            );
 
             $tauxReduction = $reservation->client?->role === 'client'
                 ? 0.05
@@ -347,8 +392,8 @@ class ReservationController extends Controller
                     0,
                     $montantTotal - (float) $reservation->montantAcompte
                 ),
-                'id_traite_par' => $acteur->id,
-                'role_traite_par' => $acteur->role,
+                'id_traite_par' => $acteur?->id,
+                'role_traite_par' => $acteur?->role,
                 'dateTraitement' => now(),
             ]);
 
@@ -363,6 +408,9 @@ class ReservationController extends Controller
         });
     }
 
+    /**
+     * Confirmer une réservation après réception de l’acompte de 50 %.
+     */
     public function confirmerAdmin($id)
     {
         return DB::transaction(function () use ($id) {
@@ -382,12 +430,25 @@ class ReservationController extends Controller
                 ], 409);
             }
 
+            $acompteRequis = round(
+                (float) $reservation->montantTotal * 0.50,
+                2
+            );
+
+            if ((float) $reservation->montantAcompte < $acompteRequis) {
+                return response()->json([
+                    'message' => 'La réservation ne peut pas être confirmée avant l’acceptation de l’acompte de 50 %.',
+                    'acompteRequis' => $acompteRequis,
+                    'acompteRecu' => (float) $reservation->montantAcompte,
+                ], 409);
+            }
+
             $acteur = Auth::guard('sanctum')->user();
 
             $reservation->update([
                 'statutReservation' => 'Confirmee',
-                'id_traite_par' => $acteur->id,
-                'role_traite_par' => $acteur->role,
+                'id_traite_par' => $acteur?->id,
+                'role_traite_par' => $acteur?->role,
                 'dateTraitement' => now(),
             ]);
 
@@ -398,6 +459,9 @@ class ReservationController extends Controller
         });
     }
 
+    /**
+     * Refuser une réservation en attente.
+     */
     public function refuserAdmin($id)
     {
         return DB::transaction(function () use ($id) {
@@ -421,8 +485,8 @@ class ReservationController extends Controller
 
             $reservation->update([
                 'statutReservation' => 'Refusee',
-                'id_traite_par' => $acteur->id,
-                'role_traite_par' => $acteur->role,
+                'id_traite_par' => $acteur?->id,
+                'role_traite_par' => $acteur?->role,
                 'dateTraitement' => now(),
             ]);
 

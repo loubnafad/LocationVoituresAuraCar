@@ -50,6 +50,11 @@ class Reservation extends Model
         return $this->hasMany(Paiement::class, 'id_reservation');
     }
 
+    public function annulation()
+    {
+        return $this->hasOne(Annulation::class, 'id_reservation');
+    }
+
     public function services()
     {
         return $this->belongsToMany(
@@ -57,7 +62,11 @@ class Reservation extends Model
             'reservation_service',
             'id_reservation',
             'id_service_sup'
-        )->withPivot(['quantite', 'prixUnitaire', 'sousTotal']);
+        )->withPivot([
+            'quantite',
+            'prixUnitaire',
+            'sousTotal',
+        ]);
     }
 
     public function traitePar()

@@ -4,12 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Models\Paiement;
 use App\Models\Reservation;
+use App\Models\Remboursement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class PaiementController extends Controller
 {
+    /**
+     * Créer une demande de paiement de l'acompte.
+     */
     public function store(Request $request)
     {
         $clientConnecte = Auth::guard('sanctum')->user();
@@ -32,13 +36,19 @@ class PaiementController extends Controller
             ], 403);
         }
 
-        $resultat = DB::transaction(function () use ($validated, $clientConnecte) {
+        $resultat = DB::transaction(function () use (
+            $validated,
+            $clientConnecte
+        ) {
             $reservation = Reservation::whereKey($validated['id_reservation'])
                 ->lockForUpdate()
                 ->first();
 
             if (!$reservation) {
-                return ['error' => 'Réservation introuvable.', 'status' => 404];
+                return [
+                    'error' => 'Réservation introuvable.',
+                    'status' => 404,
+                ];
             }
 
             if ($clientConnecte) {
@@ -106,7 +116,10 @@ class PaiementController extends Controller
                 ];
             }
 
-            $montantAcompte = round((float) $reservation->montantTotal * 0.50, 2);
+            $montantAcompte = round(
+                (float) $reservation->montantTotal * 0.50,
+                2
+            );
 
             $paiement = Paiement::create([
                 'id_reservation' => $reservation->id,
@@ -118,7 +131,9 @@ class PaiementController extends Controller
                 'role_demande_par' => $clientConnecte?->role ?? 'visiteur',
             ]);
 
-            return ['paiement' => $paiement];
+            return [
+                'paiement' => $paiement,
+            ];
         });
 
         if (isset($resultat['error'])) {
@@ -133,6 +148,9 @@ class PaiementController extends Controller
         ], 201);
     }
 
+    /**
+     * Accepter le paiement de l'acompte et confirmer la réservation.
+     */
     public function confirmer($id)
     {
         $resultat = DB::transaction(function () use ($id) {
@@ -143,7 +161,10 @@ class PaiementController extends Controller
                 ->first();
 
             if (!$paiement) {
-                return ['error' => 'Paiement introuvable.', 'status' => 404];
+                return [
+                    'error' => 'Paiement introuvable.',
+                    'status' => 404,
+                ];
             }
 
             if ($paiement->statutPaiement !== 'En_Attente') {
@@ -167,6 +188,22 @@ class PaiementController extends Controller
                 ];
             }
 
+            $acompteRequis = round(
+                (float) $reservation->montantTotal * 0.50,
+                2
+            );
+
+            if (
+                abs(
+                    (float) $paiement->montant - $acompteRequis
+                ) > 0.01
+            ) {
+                return [
+                    'error' => 'Le montant du paiement ne correspond pas à l’acompte requis de 50 %.',
+                    'status' => 422,
+                ];
+            }
+
             $paiement->update([
                 'statutPaiement' => 'Accepte',
                 'id_traite_par' => $acteur?->id,
@@ -178,7 +215,8 @@ class PaiementController extends Controller
                 'montantAcompte' => $paiement->montant,
                 'montantRestant' => max(
                     0,
-                    (float) $reservation->montantTotal - (float) $paiement->montant
+                    (float) $reservation->montantTotal
+                        - (float) $paiement->montant
                 ),
                 'statutReservation' => 'Confirmee',
                 'id_traite_par' => $acteur?->id,
@@ -205,6 +243,9 @@ class PaiementController extends Controller
         ]);
     }
 
+    /**
+     * Refuser un paiement en attente.
+     */
     public function refuser(Request $request, $id)
     {
         $validated = $request->validate([
@@ -219,7 +260,10 @@ class PaiementController extends Controller
                 ->first();
 
             if (!$paiement) {
-                return ['error' => 'Paiement introuvable.', 'status' => 404];
+                return [
+                    'error' => 'Paiement introuvable.',
+                    'status' => 404,
+                ];
             }
 
             if ($paiement->statutPaiement !== 'En_Attente') {
@@ -237,7 +281,9 @@ class PaiementController extends Controller
                 'motifRefus' => $validated['motif'],
             ]);
 
-            return ['paiement' => $paiement->fresh()];
+            return [
+                'paiement' => $paiement->fresh(),
+            ];
         });
 
         if (isset($resultat['error'])) {
@@ -252,6 +298,9 @@ class PaiementController extends Controller
         ]);
     }
 
+    /**
+     * Afficher tous les paiements pour l'administration.
+     */
     public function adminIndex()
     {
         $paiements = Paiement::with([
@@ -268,12 +317,15 @@ class PaiementController extends Controller
         ]);
     }
 
+    /**
+     * Marquer un remboursement en attente comme effectué.
+     */
     public function confirmerRemboursement($id)
     {
         return DB::transaction(function () use ($id) {
             $acteur = Auth::guard('sanctum')->user();
 
-            $remboursement = \App\Models\Remboursement::whereKey($id)
+            $remboursement = Remboursement::whereKey($id)
                 ->lockForUpdate()
                 ->first();
 
@@ -291,9 +343,11 @@ class PaiementController extends Controller
 
             $remboursement->update([
                 'statutRemboursement' => 'Effectue',
+                'dateRemboursement' => now(),
                 'id_traite_par' => $acteur?->id,
                 'role_traite_par' => $acteur?->role,
                 'dateTraitement' => now(),
+                'motifRefus' => null,
             ]);
 
             $annulation = $remboursement->annulation;
@@ -301,12 +355,14 @@ class PaiementController extends Controller
 
             if (
                 $reservation &&
-                (float) $remboursement->montant >=
-                    (float) $reservation->montantAcompte
+                (float) $remboursement->montant
+                    >= (float) $reservation->montantAcompte
             ) {
                 Paiement::where('id_reservation', $reservation->id)
                     ->where('statutPaiement', 'Accepte')
-                    ->update(['statutPaiement' => 'Rembourse']);
+                    ->update([
+                        'statutPaiement' => 'Rembourse',
+                    ]);
             }
 
             return response()->json([
@@ -316,6 +372,9 @@ class PaiementController extends Controller
         });
     }
 
+    /**
+     * Refuser un remboursement en attente.
+     */
     public function refuserRemboursement(Request $request, $id)
     {
         $validated = $request->validate([
@@ -325,7 +384,7 @@ class PaiementController extends Controller
         return DB::transaction(function () use ($id, $validated) {
             $acteur = Auth::guard('sanctum')->user();
 
-            $remboursement = \App\Models\Remboursement::whereKey($id)
+            $remboursement = Remboursement::whereKey($id)
                 ->lockForUpdate()
                 ->first();
 

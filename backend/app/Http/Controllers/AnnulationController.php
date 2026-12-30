@@ -78,27 +78,47 @@ class AnnulationController extends Controller
                 ], 422);
             }
 
-            $demandeExistante = Annulation::where(
+            // La table autorise une seule ligne d'annulation par réservation.
+            // Une demande refusée est donc réinitialisée au lieu d'en créer une autre.
+            $annulationExistante = Annulation::where(
                 'id_reservation',
                 $reservation->id
             )
-                ->whereIn('statutAnnulation', ['En_Attente', 'Acceptee'])
-                ->exists();
+                ->lockForUpdate()
+                ->first();
 
-            if ($demandeExistante) {
+            if (
+                $annulationExistante &&
+                $annulationExistante->statutAnnulation !== 'Refusee'
+            ) {
                 return response()->json([
                     'message' => 'Une demande d’annulation existe déjà pour cette réservation.',
                 ], 409);
             }
 
-            $annulation = Annulation::create([
-                'id_reservation' => $reservation->id,
+            $donneesDemande = [
+                'dateAnnulation' => now(),
                 'motif' => $validated['motif'] ?? null,
                 'montantRembourse' => 0,
                 'statutAnnulation' => 'En_Attente',
                 'id_demande_par' => $clientConnecte?->id ?? $reservation->id_client,
                 'role_demande_par' => $clientConnecte?->role ?? 'visiteur',
-            ]);
+                'id_traite_par' => null,
+                'role_traite_par' => null,
+                'dateTraitement' => null,
+            ];
+
+            if ($annulationExistante) {
+                $annulationExistante->update($donneesDemande);
+                $annulation = $annulationExistante->fresh();
+            } else {
+                $annulation = Annulation::create(array_merge(
+                    [
+                        'id_reservation' => $reservation->id,
+                    ],
+                    $donneesDemande
+                ));
+            }
 
             return response()->json([
                 'message' => 'Votre demande d’annulation a été envoyée.',
@@ -108,7 +128,7 @@ class AnnulationController extends Controller
     }
 
     /**
-     * Afficher toutes les demandes d'annulation.
+     * Afficher les demandes d'annulation pour l'administration.
      */
     public function index()
     {

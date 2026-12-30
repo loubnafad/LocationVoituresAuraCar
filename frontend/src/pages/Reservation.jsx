@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -140,17 +141,55 @@ const textes = {
   },
 };
 
+// Convertit une date en AAAA-MM-JJ en utilisant la date locale.
 function dateLocaleISO(date) {
   const annee = date.getFullYear();
   const mois = String(date.getMonth() + 1).padStart(2, "0");
   const jour = String(date.getDate()).padStart(2, "0");
+
   return `${annee}-${mois}-${jour}`;
 }
 
+// Ajoute un jour sans provoquer de décalage de fuseau horaire.
 function ajouterUnJour(dateISO) {
-  const date = new Date(`${dateISO}T12:00:00`);
+  if (!dateISO) return "";
+
+  const [annee, mois, jour] = dateISO.split("-").map(Number);
+  const date = new Date(annee, mois - 1, jour);
+
   date.setDate(date.getDate() + 1);
+
   return dateLocaleISO(date);
+}
+
+// Calcule la différence entre deux dates civiles.
+function calculerNombreJours(debutISO, finISO) {
+  if (!debutISO || !finISO) return 0;
+
+  const [anneeDebut, moisDebut, jourDebut] = debutISO
+    .split("-")
+    .map(Number);
+
+  const [anneeFin, moisFin, jourFin] = finISO
+    .split("-")
+    .map(Number);
+
+  const debutUTC = Date.UTC(
+    anneeDebut,
+    moisDebut - 1,
+    jourDebut
+  );
+
+  const finUTC = Date.UTC(
+    anneeFin,
+    moisFin - 1,
+    jourFin
+  );
+
+  return Math.max(
+    Math.round((finUTC - debutUTC) / 86400000),
+    0
+  );
 }
 
 function prixFormatte(prix, langue) {
@@ -198,6 +237,8 @@ export default function Reservation() {
       telephone: user?.telephone || "",
     };
   });
+
+  const aujourdHui = dateLocaleISO(new Date());
 
   useEffect(() => {
     if (!user) return;
@@ -255,14 +296,10 @@ export default function Reservation() {
     };
   }, [id]);
 
-  const nombreJours = useMemo(() => {
-    if (!form.dateDebut || !form.dateFin) return 0;
-
-    const debut = new Date(`${form.dateDebut}T12:00:00`);
-    const fin = new Date(`${form.dateFin}T12:00:00`);
-
-    return Math.max(Math.ceil((fin - debut) / 86400000), 0);
-  }, [form.dateDebut, form.dateFin]);
+  const nombreJours = useMemo(
+    () => calculerNombreJours(form.dateDebut, form.dateFin),
+    [form.dateDebut, form.dateFin]
+  );
 
   const prixJournalier = Number(voiture?.prixParJour || 0);
 
@@ -273,9 +310,11 @@ export default function Reservation() {
     .reduce((somme, service) => somme + Number(service.prix || 0), 0);
 
   const sousTotal = nombreJours * prixJournalier + montantServices;
+
   const montantReduction = isAuthenticated
     ? Math.round(sousTotal * 5) / 100
     : 0;
+
   const montantTotal = sousTotal - montantReduction;
 
   const totalConfirme = Number(
@@ -288,9 +327,29 @@ export default function Reservation() {
 
   const resteAPayer = Math.max(totalConfirme - montantAcompte, 0);
 
+  // Gestion des champs du formulaire et des dates.
   function changerChamp(event) {
     const { name, value } = event.target;
-    setForm((precedent) => ({ ...precedent, [name]: value }));
+
+    setForm((precedent) => {
+      const nouveauFormulaire = {
+        ...precedent,
+        [name]: value,
+      };
+
+      // Si la date de début dépasse la date de fin,
+      // on décale automatiquement la date de fin au lendemain.
+      if (
+        name === "dateDebut" &&
+        value &&
+        (!precedent.dateFin || precedent.dateFin <= value)
+      ) {
+        nouveauFormulaire.dateFin = ajouterUnJour(value);
+      }
+
+      return nouveauFormulaire;
+    });
+
     setErreur("");
   }
 
@@ -299,6 +358,7 @@ export default function Reservation() {
 
     if (erreurs) {
       const premiereErreur = Object.values(erreurs)[0];
+
       if (Array.isArray(premiereErreur)) return premiereErreur[0];
     }
 
@@ -315,7 +375,12 @@ export default function Reservation() {
       return;
     }
 
-    if (!form.dateDebut || !form.dateFin || form.dateFin <= form.dateDebut) {
+    if (
+      !form.dateDebut ||
+      !form.dateFin ||
+      form.dateDebut < aujourdHui ||
+      form.dateFin <= form.dateDebut
+    ) {
       setErreur(t.erreurDate);
       return;
     }
@@ -506,10 +571,11 @@ export default function Reservation() {
                     <label className="grid gap-2 text-sm">
                       {t.debut}
                       <input
-                        className="rounded-xl border border-white/10 bg-[#0B1017] px-4 py-3 text-white"
+                        className="rounded-xl border border-white/10 bg-[#0B1017] px-4 py-3 text-white [color-scheme:dark]"
+                        style={{ colorScheme: "dark" }}
                         type="date"
                         name="dateDebut"
-                        min={dateLocaleISO(new Date())}
+                        min={aujourdHui}
                         value={form.dateDebut}
                         onChange={changerChamp}
                         required
@@ -519,7 +585,8 @@ export default function Reservation() {
                     <label className="grid gap-2 text-sm">
                       {t.fin}
                       <input
-                        className="rounded-xl border border-white/10 bg-[#0B1017] px-4 py-3 text-white"
+                        className="rounded-xl border border-white/10 bg-[#0B1017] px-4 py-3 text-white [color-scheme:dark]"
+                        style={{ colorScheme: "dark" }}
                         type="date"
                         name="dateFin"
                         min={ajouterUnJour(form.dateDebut)}
