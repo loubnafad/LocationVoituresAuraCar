@@ -16,6 +16,11 @@ class Annulation extends Model
         'montantRembourse',
         'motif',
         'statutAnnulation',
+        'id_traite_par',
+        'role_traite_par',
+        'dateTraitement',
+        'id_demande_par',
+        'role_demande_par',
     ];
 
     public function reservation()
@@ -26,5 +31,10 @@ class Annulation extends Model
     public function remboursement()
     {
         return $this->hasOne(Remboursement::class, 'id_annulation');
+    }
+
+    public function traitePar()
+    {
+        return $this->belongsTo(User::class, 'id_traite_par');
     }
 }

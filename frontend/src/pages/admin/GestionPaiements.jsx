@@ -1,10 +1,15 @@
-
 import { useEffect, useState } from "react";
 import api from "../../services/api";
 
 function formatDate(date) {
   if (!date) return "Non renseignée";
   return new Date(date).toLocaleDateString("fr-FR");
+}
+
+function formatDateHeure(date) {
+  return date
+    ? new Date(date).toLocaleString("fr-FR")
+    : "Non renseignée";
 }
 
 function formatMontant(montant) {
@@ -14,19 +19,22 @@ function formatMontant(montant) {
 function getStatutStyle(statut) {
   switch (String(statut || "").toLowerCase()) {
     case "en_attente":
-      return "bg-yellow-400/10 text-yellow-400 border-yellow-400/30";
+      return "border-yellow-400/30 bg-yellow-400/10 text-yellow-400";
     case "accepte":
     case "accepté":
-      return "bg-emerald-400/10 text-emerald-400 border-emerald-400/30";
+      return "border-emerald-400/30 bg-emerald-400/10 text-emerald-400";
     case "refuse":
     case "refusé":
-      return "bg-red-400/10 text-red-400 border-red-400/30";
+      return "border-red-400/30 bg-red-400/10 text-red-400";
+    case "rembourse":
+    case "remboursé":
+      return "border-cyan-400/30 bg-cyan-400/10 text-cyan-300";
     default:
-      return "bg-white/10 text-gray-300 border-white/20";
+      return "border-white/20 bg-white/10 text-gray-300";
   }
 }
 
-function GestionPaiements() {
+export default function GestionPaiements() {
   const [paiements, setPaiements] = useState([]);
   const [loading, setLoading] = useState(true);
   const [erreur, setErreur] = useState("");
@@ -35,7 +43,7 @@ function GestionPaiements() {
   const [recherche, setRecherche] = useState("");
   const [traitement, setTraitement] = useState(null);
 
-  const chargerPaiements = async () => {
+  async function chargerPaiements() {
     try {
       setErreur("");
 
@@ -49,18 +57,29 @@ function GestionPaiements() {
     } catch (error) {
       setErreur(
         error.response?.data?.message ||
-        "Impossible de charger les paiements."
+          "Impossible de charger les paiements."
       );
     } finally {
       setLoading(false);
     }
-  };
+  }
 
   useEffect(() => {
     chargerPaiements();
   }, []);
 
-  const traiterPaiement = async (id, action) => {
+  async function traiterPaiement(id, action) {
+    let motif = "";
+
+    if (action === "refuser") {
+      motif = window.prompt("Motif du refus du paiement ?") || "";
+
+      if (!motif.trim()) {
+        setErreur("Le motif du refus est obligatoire.");
+        return;
+      }
+    }
+
     const confirmation = window.confirm(
       action === "confirmer"
         ? "Voulez-vous vraiment accepter ce paiement ?"
@@ -75,48 +94,43 @@ function GestionPaiements() {
       setMessage("");
 
       const { data } = await api.patch(
-        `/admin/paiements/${id}/${action}`
+        `/admin/paiements/${id}/${action}`,
+        action === "refuser" ? { motif: motif.trim() } : {}
       );
 
-      setMessage(
-        data.message ||
-        "Le paiement a été traité avec succès."
-      );
-
+      setMessage(data.message || "Le paiement a été traité.");
       await chargerPaiements();
     } catch (error) {
       setErreur(
         error.response?.data?.message ||
-        "Impossible de traiter ce paiement."
+          "Impossible de traiter ce paiement."
       );
     } finally {
       setTraitement(null);
     }
-  };
+  }
 
   const paiementsFiltres = paiements.filter((paiement) => {
     const reservation = paiement.reservation || {};
     const client = reservation.client || {};
     const voiture = reservation.voiture || {};
 
-    const statut = String(
-      paiement.statutPaiement || ""
-    ).toLowerCase();
+    const statut = String(paiement.statutPaiement || "").toLowerCase();
 
     const correspondStatut =
-      filtre === "Tous" ||
-      statut === filtre.toLowerCase();
+      filtre === "Tous" || statut === filtre.toLowerCase();
 
-    const nomClient = [
-      client.prenom,
-      client.nom
-    ].filter(Boolean).join(" ");
+    const nomClient = [client.prenom, client.nom]
+      .filter(Boolean)
+      .join(" ");
 
     const nomVoiture = [
       voiture.marque,
       voiture.modele,
-      voiture.nom
-    ].filter(Boolean).join(" ");
+      voiture.nom,
+    ]
+      .filter(Boolean)
+      .join(" ");
 
     const texteRecherche = [
       paiement.id,
@@ -126,165 +140,155 @@ function GestionPaiements() {
       nomClient,
       client.email,
       nomVoiture,
-      reservation.codeSerie
+      reservation.codeSerie,
     ]
       .filter(Boolean)
       .join(" ")
       .toLowerCase();
 
-    const correspondRecherche = texteRecherche.includes(
-      recherche.toLowerCase()
+    return (
+      correspondStatut &&
+      texteRecherche.includes(recherche.toLowerCase())
     );
-
-    return correspondStatut && correspondRecherche;
   });
 
   const nombreEnAttente = paiements.filter(
-    (p) => String(p.statutPaiement).toLowerCase() === "en_attente"
+    (paiement) =>
+      String(paiement.statutPaiement).toLowerCase() === "en_attente"
   ).length;
 
   const nombreAcceptes = paiements.filter(
-    (p) => {
-      const statut = String(p.statutPaiement).toLowerCase();
-      return statut === "accepte" || statut === "accepté";
-    }
+    (paiement) =>
+      ["accepte", "accepté"].includes(
+        String(paiement.statutPaiement).toLowerCase()
+      )
   ).length;
 
   const nombreRefuses = paiements.filter(
-    (p) => {
-      const statut = String(p.statutPaiement).toLowerCase();
-      return statut === "refuse" || statut === "refusé";
-    }
+    (paiement) =>
+      ["refuse", "refusé"].includes(
+        String(paiement.statutPaiement).toLowerCase()
+      )
   ).length;
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0B1017] text-gray-300 flex items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center bg-[#0B1017] text-gray-300">
         Chargement des paiements...
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#0B1017] text-white p-4 md:p-8">
-      <div className="max-w-7xl mx-auto space-y-7">
-
-        <div className="flex flex-wrap justify-between items-center gap-4">
+    <div className="min-h-screen bg-[#0B1017] p-4 text-white md:p-8">
+      <div className="mx-auto max-w-7xl space-y-7">
+        <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-cyan-400 text-sm font-semibold mb-2">
-              ESPACE ADMINISTRATEUR
+            <p className="mb-2 text-sm font-semibold text-cyan-400">
+              ESPACE ADMINISTRATEUR / CO-ADMINISTRATEUR
             </p>
 
             <h1 className="text-3xl font-bold">
               Gestion des <span className="text-cyan-400">paiements</span>
             </h1>
 
-            <p className="text-gray-400 mt-2">
-              Consultez et gérez les demandes de paiement des clients.
+            <p className="mt-2 text-gray-400">
+              Consultez et traitez les demandes de paiement.
             </p>
           </div>
 
           <button
+            type="button"
             onClick={chargerPaiements}
-            className="px-5 py-3 rounded-xl bg-cyan-400 text-[#0B1017] font-bold hover:bg-cyan-300 transition"
+            className="rounded-xl bg-cyan-400 px-5 py-3 font-bold text-[#0B1017] transition hover:bg-cyan-300"
           >
             Actualiser
           </button>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-
-          <div className="bg-[#101823] border border-white/10 rounded-2xl p-5">
-            <p className="text-gray-400 text-sm">
-              Total des paiements
-            </p>
-            <p className="text-3xl font-bold mt-2">
-              {paiements.length}
-            </p>
-          </div>
-
-          <div className="bg-[#101823] border border-yellow-400/20 rounded-2xl p-5">
-            <p className="text-gray-400 text-sm">
-              En attente
-            </p>
-            <p className="text-3xl font-bold text-yellow-400 mt-2">
-              {nombreEnAttente}
-            </p>
-          </div>
-
-          <div className="bg-[#101823] border border-emerald-400/20 rounded-2xl p-5">
-            <p className="text-gray-400 text-sm">
-              Acceptés
-            </p>
-            <p className="text-3xl font-bold text-emerald-400 mt-2">
-              {nombreAcceptes}
-            </p>
-          </div>
-
-          <div className="bg-[#101823] border border-red-400/20 rounded-2xl p-5">
-            <p className="text-gray-400 text-sm">
-              Refusés
-            </p>
-            <p className="text-3xl font-bold text-red-400 mt-2">
-              {nombreRefuses}
-            </p>
-          </div>
-
-        </div>
+        </header>
 
         {erreur && (
-          <div className="bg-red-500/10 border border-red-500/30 text-red-300 rounded-xl p-4">
+          <div
+            role="alert"
+            className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-red-300"
+          >
             {erreur}
           </div>
         )}
 
         {message && (
-          <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 rounded-xl p-4">
+          <div
+            role="status"
+            className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-emerald-300"
+          >
             {message}
           </div>
         )}
 
-        <div className="bg-[#101823] border border-white/10 rounded-2xl p-5 flex flex-col md:flex-row gap-4">
+        <section className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+          <div className="rounded-2xl border border-white/10 bg-[#101823] p-5">
+            <p className="text-sm text-gray-400">Total des paiements</p>
+            <p className="mt-2 text-3xl font-bold">{paiements.length}</p>
+          </div>
 
+          <div className="rounded-2xl border border-yellow-400/20 bg-[#101823] p-5">
+            <p className="text-sm text-gray-400">En attente</p>
+            <p className="mt-2 text-3xl font-bold text-yellow-400">
+              {nombreEnAttente}
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-emerald-400/20 bg-[#101823] p-5">
+            <p className="text-sm text-gray-400">Acceptés</p>
+            <p className="mt-2 text-3xl font-bold text-emerald-400">
+              {nombreAcceptes}
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-red-400/20 bg-[#101823] p-5">
+            <p className="text-sm text-gray-400">Refusés</p>
+            <p className="mt-2 text-3xl font-bold text-red-400">
+              {nombreRefuses}
+            </p>
+          </div>
+        </section>
+
+        <section className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-[#101823] p-5 md:flex-row">
           <input
-            type="text"
+            type="search"
             placeholder="Rechercher un client, une voiture, une réservation..."
             value={recherche}
-            onChange={(e) => setRecherche(e.target.value)}
-            className="flex-1 bg-[#0B1017] border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-cyan-400"
+            onChange={(event) => setRecherche(event.target.value)}
+            className="flex-1 rounded-xl border border-white/10 bg-[#0B1017] px-4 py-3 outline-none focus:border-cyan-400"
           />
 
           <select
             value={filtre}
-            onChange={(e) => setFiltre(e.target.value)}
-            className="bg-[#0B1017] border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-cyan-400"
+            onChange={(event) => setFiltre(event.target.value)}
+            className="rounded-xl border border-white/10 bg-[#0B1017] px-4 py-3 outline-none focus:border-cyan-400"
           >
             <option value="Tous">Tous les statuts</option>
             <option value="En_Attente">En attente</option>
             <option value="Accepte">Acceptés</option>
             <option value="Refuse">Refusés</option>
+            <option value="Rembourse">Remboursés</option>
           </select>
+        </section>
 
-        </div>
-
-        <div className="space-y-5">
-
+        <section className="space-y-5">
           {paiementsFiltres.length === 0 ? (
-            <div className="bg-[#101823] border border-white/10 rounded-2xl p-10 text-center">
-              <p className="text-gray-400">
-                Aucun paiement trouvé.
-              </p>
+            <div className="rounded-2xl border border-white/10 bg-[#101823] p-10 text-center">
+              <p className="text-gray-400">Aucun paiement trouvé.</p>
             </div>
           ) : (
             paiementsFiltres.map((paiement) => {
               const reservation = paiement.reservation || {};
               const client = reservation.client || {};
               const voiture = reservation.voiture || {};
+              const traitePar = paiement.traite_par || {};
 
-              const nomClient = [
-                client.prenom,
-                client.nom
-              ].filter(Boolean).join(" ");
+              const nomClient = [client.prenom, client.nom]
+                .filter(Boolean)
+                .join(" ");
 
               const nomVoiture =
                 voiture.nom ||
@@ -302,74 +306,59 @@ function GestionPaiements() {
               ).toLowerCase();
 
               const estEnAttente = statut === "en_attente";
+              const reservationAnnulee = [
+                "annulee",
+                "annulée",
+              ].includes(statutReservation);
 
-              const reservationAnnulee =
-                statutReservation === "annulee" ||
-                statutReservation === "annulée";
-
-              const peutAccepter =
-                estEnAttente && !reservationAnnulee;
+              const peutAccepter = estEnAttente && !reservationAnnulee;
 
               return (
-                <div
+                <article
                   key={paiement.id}
-                  className="bg-[#101823] border border-white/10 rounded-2xl p-5 md:p-6 shadow-xl"
+                  className="rounded-2xl border border-white/10 bg-[#101823] p-5 shadow-xl md:p-6"
                 >
-
-                  <div className="flex flex-wrap justify-between items-start gap-3 mb-5">
-
+                  <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="text-gray-500 text-xs">
-                        PAIEMENT
-                      </p>
-
-                      <h2 className="text-xl font-bold mt-1">
+                      <p className="text-xs text-gray-500">PAIEMENT</p>
+                      <h2 className="mt-1 text-xl font-bold">
                         Paiement #{paiement.id}
                       </h2>
-
-                      <p className="text-gray-400 text-sm mt-1">
+                      <p className="mt-1 text-sm text-gray-400">
                         Réservation #{paiement.id_reservation}
                       </p>
                     </div>
 
                     <span
-                      className={`px-4 py-2 rounded-full border text-xs font-semibold ${getStatutStyle(
+                      className={`rounded-full border px-4 py-2 text-xs font-semibold ${getStatutStyle(
                         paiement.statutPaiement
                       )}`}
                     >
                       {paiement.statutPaiement || "Inconnu"}
                     </span>
-
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-
-                    <div className="bg-[#0B1017] rounded-xl p-4">
-                      <p className="text-gray-500 text-xs mb-2">
-                        CLIENT
-                      </p>
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+                    <div className="rounded-xl bg-[#0B1017] p-4">
+                      <p className="mb-2 text-xs text-gray-500">CLIENT</p>
                       <p className="font-semibold">
                         {nomClient || "Client non renseigné"}
                       </p>
-                      <p className="text-gray-400 text-sm mt-1">
+                      <p className="mt-1 text-sm text-gray-400">
                         {client.email || ""}
                       </p>
                     </div>
 
-                    <div className="bg-[#0B1017] rounded-xl p-4">
-                      <p className="text-gray-500 text-xs mb-2">
-                        VOITURE
-                      </p>
-                      <p className="font-semibold">
-                        {nomVoiture}
-                      </p>
-                      <p className="text-gray-400 text-sm mt-1">
+                    <div className="rounded-xl bg-[#0B1017] p-4">
+                      <p className="mb-2 text-xs text-gray-500">VOITURE</p>
+                      <p className="font-semibold">{nomVoiture}</p>
+                      <p className="mt-1 text-sm text-gray-400">
                         Code : {reservation.codeSerie || "Non disponible"}
                       </p>
                     </div>
 
-                    <div className="bg-[#0B1017] rounded-xl p-4">
-                      <p className="text-gray-500 text-xs mb-2">
+                    <div className="rounded-xl bg-[#0B1017] p-4">
+                      <p className="mb-2 text-xs text-gray-500">
                         MONTANT DU PAIEMENT
                       </p>
                       <p className="font-semibold text-cyan-400">
@@ -377,21 +366,19 @@ function GestionPaiements() {
                       </p>
                     </div>
 
-                    <div className="bg-[#0B1017] rounded-xl p-4">
-                      <p className="text-gray-500 text-xs mb-2">
+                    <div className="rounded-xl bg-[#0B1017] p-4">
+                      <p className="mb-2 text-xs text-gray-500">
                         MODE DE PAIEMENT
                       </p>
                       <p className="font-semibold">
                         {paiement.modePaiement || "Non renseigné"}
                       </p>
                     </div>
-
                   </div>
 
-                  <div className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-4">
-
+                  <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
                     <div>
-                      <p className="text-gray-500 text-xs mb-2">
+                      <p className="mb-2 text-xs text-gray-500">
                         DATE DU PAIEMENT
                       </p>
                       <p className="text-gray-300">
@@ -400,7 +387,7 @@ function GestionPaiements() {
                     </div>
 
                     <div>
-                      <p className="text-gray-500 text-xs mb-2">
+                      <p className="mb-2 text-xs text-gray-500">
                         RÉFÉRENCE CMI
                       </p>
                       <p className="text-gray-300">
@@ -409,29 +396,59 @@ function GestionPaiements() {
                     </div>
 
                     <div>
-                      <p className="text-gray-500 text-xs mb-2">
+                      <p className="mb-2 text-xs text-gray-500">
                         STATUT DE LA RÉSERVATION
                       </p>
-                      <p className={reservationAnnulee ? "text-red-400 font-semibold" : "text-gray-300"}>
+                      <p
+                        className={
+                          reservationAnnulee
+                            ? "font-semibold text-red-400"
+                            : "text-gray-300"
+                        }
+                      >
                         {reservation.statutReservation || "Inconnu"}
                       </p>
                     </div>
-
                   </div>
 
+                  {paiement.motifRefus && (
+                    <div className="mt-5 rounded-xl border border-red-500/20 bg-red-500/5 p-4">
+                      <p className="mb-1 text-xs text-gray-500">
+                        MOTIF DU REFUS
+                      </p>
+                      <p className="text-red-300">{paiement.motifRefus}</p>
+                    </div>
+                  )}
+
+                  {paiement.dateTraitement && (
+                    <div className="mt-5 rounded-xl border border-white/10 bg-[#0B1017] p-4">
+                      <p className="text-xs text-gray-500">SUIVI DU TRAITEMENT</p>
+                      <p className="mt-2 text-sm text-gray-300">
+                        Traité par {traitePar.prenom || ""}{" "}
+                        {traitePar.nom || ""} ({paiement.role_traite_par || "rôle inconnu"})
+                      </p>
+                      <p className="mt-1 text-sm text-gray-400">
+                        {formatDateHeure(paiement.dateTraitement)}
+                      </p>
+                    </div>
+                  )}
+
                   {reservationAnnulee && estEnAttente && (
-                    <div className="mt-5 bg-red-500/10 border border-red-500/30 text-red-300 rounded-xl p-4">
-                      Cette réservation est annulée. Ce paiement ne peut donc pas être accepté. Vous pouvez refuser cette demande.
+                    <div className="mt-5 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-red-300">
+                      Cette réservation est annulée. Ce paiement ne peut pas
+                      être accepté; tu peux refuser la demande.
                     </div>
                   )}
 
                   {estEnAttente && (
-                    <div className="border-t border-white/10 mt-5 pt-5 flex flex-wrap gap-3">
-
+                    <div className="mt-5 flex flex-wrap gap-3 border-t border-white/10 pt-5">
                       <button
-                        onClick={() => traiterPaiement(paiement.id, "confirmer")}
+                        type="button"
+                        onClick={() =>
+                          traiterPaiement(paiement.id, "confirmer")
+                        }
                         disabled={traitement !== null || !peutAccepter}
-                        className="px-5 py-3 rounded-xl bg-emerald-500 text-white font-bold hover:bg-emerald-400 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="rounded-xl bg-emerald-500 px-5 py-3 font-bold text-white transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {traitement === paiement.id
                           ? "Traitement..."
@@ -439,27 +456,25 @@ function GestionPaiements() {
                       </button>
 
                       <button
-                        onClick={() => traiterPaiement(paiement.id, "refuser")}
+                        type="button"
+                        onClick={() =>
+                          traiterPaiement(paiement.id, "refuser")
+                        }
                         disabled={traitement !== null}
-                        className="px-5 py-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 font-bold hover:bg-red-500/20 transition disabled:opacity-50"
+                        className="rounded-xl border border-red-500/30 bg-red-500/10 px-5 py-3 font-bold text-red-400 transition hover:bg-red-500/20 disabled:opacity-50"
                       >
                         {traitement === paiement.id
                           ? "Traitement..."
                           : "Refuser le paiement"}
                       </button>
-
                     </div>
                   )}
-
-                </div>
+                </article>
               );
             })
           )}
-
-        </div>
+        </section>
       </div>
     </div>
   );
 }
-
-export default GestionPaiements;
